@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Misleading "Entity is not an AstroWeather entity" error** ([#27](https://github.com/mawinkler/astroweather-card/issues/27)): The card recognized AstroWeather entities by their attribution, which Home Assistant leaves out while an entity is unavailable. The card now uses the entity registry to tell whether an entity belongs to AstroWeather, and shows "Entity is unavailable … Check the AstroWeather integration in the Home Assistant log" for an unavailable AstroWeather entity. The attribution is still used as a fallback.
+
 ## [0.84.0](https://github.com/mawinkler/astroweather-card/compare/v0.83.0...v0.84.0) (2026-11-30)
 
 ### New Features

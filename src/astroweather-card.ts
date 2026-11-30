@@ -4,6 +4,7 @@ import { HomeAssistant, LovelaceCardEditor } from "custom-card-helpers";
 import Chart from "chart.js/auto";
 import style from "./style";
 import { getLanguage, localize, TranslationKey } from "./localize";
+import { checkEntity } from "./entity-check";
 import "./astroweather-card-editor";
 
 const CARD_VERSION = "v0.84.0";
@@ -358,22 +359,12 @@ export class AstroWeatherCard extends LitElement {
     const lang = getLanguage(this._hass);
     const stateObj = this._hass.states[this._config.entity];
 
-    if (!stateObj) {
+    const entityError = checkEntity(this._hass, this._config.entity);
+    if (entityError) {
       return html`
         <ha-card>
           <div class="not-found">
-            ${this._t("error.entity_not_available", {
-              entity: this._config.entity,
-            })}
-          </div>
-        </ha-card>
-      `;
-    }
-    if (!stateObj.attributes.attribution?.startsWith("Powered by Met.no")) {
-      return html`
-        <ha-card>
-          <div class="not-found">
-            ${this._t("error.not_astroweather", { entity: this._config.entity })}
+            ${this._t(entityError, { entity: this._config.entity })}
           </div>
         </ha-card>
       `;
