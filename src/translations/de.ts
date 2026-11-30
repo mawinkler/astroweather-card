@@ -4,6 +4,8 @@ export const de: Translations = {
   error: {
     entity_not_available: "Entität nicht verfügbar: {entity}",
     not_astroweather: "Entität ist keine AstroWeather-Entität: {entity}",
+    entity_unavailable:
+      "Entität ist nicht verfügbar: {entity}. Bitte die AstroWeather-Integration im Home-Assistant-Protokoll prüfen.",
   },
   condition: {
     excellent: "Ausgezeichnet",

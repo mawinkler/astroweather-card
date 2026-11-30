@@ -3,6 +3,8 @@ export const en = {
   error: {
     entity_not_available: "Entity not available: {entity}",
     not_astroweather: "Entity is not an AstroWeather entity: {entity}",
+    entity_unavailable:
+      "Entity is unavailable: {entity}. Check the AstroWeather integration in the Home Assistant log.",
   },
   condition: {
     excellent: "Excellent",

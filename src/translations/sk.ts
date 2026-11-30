@@ -4,6 +4,8 @@ export const sk: Translations = {
   error: {
     entity_not_available: "Entita nie je dostupná: {entity}",
     not_astroweather: "Entita nie je entitou AstroWeather: {entity}",
+    entity_unavailable:
+      "Entita je nedostupná: {entity}. Skontrolujte integráciu AstroWeather v denníku Home Assistant.",
   },
   condition: {
     excellent: "Výborné",
