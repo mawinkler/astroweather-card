@@ -51,12 +51,22 @@ const style = css`
 
     .details {
         font-size: 14px;
-        display: flex;
-        flex-flow: row wrap;
-        justify-content: space-between;
         color: var(--primary-text-color);
         list-style: none;
         margin-bottom: 16px;
+    }
+
+    /* Conditions, sun, moon, time: each section lays out its own pairs */
+    .details-section {
+        display: flex;
+        flex-flow: row wrap;
+        justify-content: space-between;
+    }
+
+    .details-section + .details-section {
+        border-top: 1px solid var(--divider-color);
+        margin-top: 4px;
+        padding-top: 4px;
     }
 
     .details ha-icon {

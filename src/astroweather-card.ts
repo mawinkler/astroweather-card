@@ -489,6 +489,25 @@ export class AstroWeatherCard extends LitElement {
       minute: "2-digit",
       hour12: false,
     });
+    // Since AstroWeather 0.83.0
+    const moon_next_transit = stateObj.attributes.moon_next_transit
+      ? new Date(stateObj.attributes.moon_next_transit).toLocaleTimeString(
+          lang,
+          {
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }
+        )
+      : undefined;
+    const moon_transit_altitude =
+      typeof stateObj.attributes.moon_transit_altitude === "number"
+        ? stateObj.attributes.moon_transit_altitude.toLocaleString(lang, {
+            maximumFractionDigits: 1,
+          })
+        : undefined;
     const moon_next_new_moon = new Date(
       stateObj.attributes.moon_next_new_moon
     ).toLocaleDateString(lang, {
@@ -526,6 +545,7 @@ export class AstroWeatherCard extends LitElement {
 
     return html`
       <div class="details">
+        <div class="details-section">
         <li>
           <ha-icon icon="mdi:shield-sun"></ha-icon>
           <b>${this._t("details.asd")}: ${asd_h}h ${asd_m}min</b>
@@ -621,6 +641,8 @@ export class AstroWeatherCard extends LitElement {
             ></b
           >
         </li>
+        </div>
+        <div class="details-section">
         <li>
           <ha-icon icon="mdi:weather-sunset-down"></ha-icon>
           ${this._t("details.civil")}: ${sun_next_setting}
@@ -645,6 +667,8 @@ export class AstroWeatherCard extends LitElement {
           <ha-icon icon="mdi:weather-sunset-up"></ha-icon>
           ${this._t("details.astronomical")}: ${sun_next_rising_astro}
         </li>
+        </div>
+        <div class="details-section">
         <li>
           <ha-icon icon="mdi:arrow-down-circle-outline"></ha-icon>
           ${this._t("details.moon")}: ${moon_next_setting}
@@ -653,6 +677,17 @@ export class AstroWeatherCard extends LitElement {
           <ha-icon icon="mdi:arrow-up-circle-outline"></ha-icon>
           ${this._t("details.moon")}: ${moon_next_rising}
         </li>
+        ${moon_next_transit && moon_transit_altitude !== undefined
+          ? html`<li>
+                <ha-icon icon="mdi:arrow-collapse-up"></ha-icon>
+                ${this._t("details.moon_transit")}: ${moon_next_transit}
+              </li>
+              <li>
+                <ha-icon icon="mdi:angle-acute"></ha-icon>
+                ${this._t("details.moon_transit_altitude")}:
+                ${moon_transit_altitude}°
+              </li>`
+          : ""}
         <li>
           <ha-icon icon="mdi:moon-new"></ha-icon>
           ${this._t("details.new_moon")}: ${moon_next_new_moon}
@@ -669,6 +704,8 @@ export class AstroWeatherCard extends LitElement {
           <ha-icon icon="mdi:rocket-launch-outline"></ha-icon>
           ${this._t("details.dark_night")}: ${moon_next_dark_night}
         </li>
+        </div>
+        <div class="details-section">
         <li>
           <ha-icon icon="mdi:map-clock-outline"></ha-icon>
           ${this._t("details.local_time")}: ${local_time}
@@ -679,6 +716,7 @@ export class AstroWeatherCard extends LitElement {
             ? this._t("details.gfs_active")
             : this._t("details.gfs_estimated")}
         </li>
+        </div>
       </div>
     `;
   }

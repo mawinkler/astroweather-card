@@ -29,6 +29,8 @@ export const sk: Translations = {
     nautical: "Námor.",
     astronomical: "Astro",
     moon: "Mesiac",
+    moon_transit: "Kulminácia",
+    moon_transit_altitude: "Výška kulm.",
     new_moon: "Nov",
     full_moon: "Spln",
     phase: "Fáza",
