@@ -7,7 +7,7 @@ import { getLanguage, localize, TranslationKey } from "./localize";
 import { checkEntity } from "./entity-check";
 import "./astroweather-card-editor";
 
-const CARD_VERSION = "v0.84.0";
+const CARD_VERSION = "v0.84.1";
 
 console.info(
   `%c  ASTROWEATHER-CARD  \n%c Version ${CARD_VERSION}  `,

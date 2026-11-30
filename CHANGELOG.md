@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.84.1](https://github.com/mawinkler/astroweather-card/compare/v0.84.0...v0.84.1) (2026-11-30)
 
 ### Fixes
 
