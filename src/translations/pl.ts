@@ -29,6 +29,8 @@ export const pl: Translations = {
     nautical: "Żegl.",
     astronomical: "Astro",
     moon: "Księżyc",
+    moon_transit: "Górowanie",
+    moon_transit_altitude: "Wys. górow.",
     new_moon: "Nów",
     full_moon: "Pełnia",
     phase: "Faza",

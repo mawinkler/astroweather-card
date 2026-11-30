@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New Features
+
+- **Moon transit**: The details show when the Moon next reaches its highest point in the sky (its transit) and the altitude it reaches, e.g. "Kulmination: 01.12., 06:10" and "Kulm.-Höhe: 48,2°". Requires AstroWeather 0.83.0; with older versions the two entries are not shown ([astroweather#84](https://github.com/mawinkler/astroweather/issues/84)).
+
+### Improvements
+
+- **Sections in the details**: Thin lines separate the details into conditions, sun, moon and time/GFS. They use the theme's divider color and take only a few pixels.
+
 ## [0.83.0](https://github.com/mawinkler/astroweather-card/compare/v0.82.0...v0.83.0) (2026-10-26)
 
 ### Improvements

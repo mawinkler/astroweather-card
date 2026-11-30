@@ -28,6 +28,8 @@ export const en = {
     nautical: "Naut",
     astronomical: "Astro",
     moon: "Moon",
+    moon_transit: "Transit",
+    moon_transit_altitude: "Transit alt.",
     new_moon: "New Moon",
     full_moon: "Full Moon",
     phase: "Phase",

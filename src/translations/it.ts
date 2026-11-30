@@ -29,6 +29,8 @@ export const it: Translations = {
     nautical: "Naut.",
     astronomical: "Astro",
     moon: "Luna",
+    moon_transit: "Culminazione",
+    moon_transit_altitude: "Alt. culm.",
     new_moon: "Luna nuova",
     full_moon: "Luna piena",
     phase: "Fase",
