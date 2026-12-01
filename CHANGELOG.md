@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.84.2](https://github.com/mawinkler/astroweather-card/compare/v0.84.1...v0.84.2) (2026-12-01)
+
+### Fixes
+
+- **Renamed AstroWeather entities rejected** ([#27](https://github.com/mawinkler/astroweather-card/issues/27)): The card only accepted entities whose ID starts with `weather.astroweather` and showed "Entity is not an AstroWeather entity" for renamed ones, e.g. `weather.back_garden_astroweather`. The card now uses the entity registry to tell whether an entity belongs to AstroWeather, whatever its ID. The card editor also lists renamed entities, and a new card picks them up.
+
 ## [0.84.1](https://github.com/mawinkler/astroweather-card/compare/v0.84.0...v0.84.1) (2026-11-30)
 
 ### Fixes

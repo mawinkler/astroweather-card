@@ -4,10 +4,10 @@ import { HomeAssistant, LovelaceCardEditor } from "custom-card-helpers";
 import Chart from "chart.js/auto";
 import style from "./style";
 import { getLanguage, localize, TranslationKey } from "./localize";
-import { checkEntity } from "./entity-check";
+import { astroWeatherEntities, checkEntity } from "./entity-check";
 import "./astroweather-card-editor";
 
-const CARD_VERSION = "v0.84.1";
+const CARD_VERSION = "v0.84.2";
 
 console.info(
   `%c  ASTROWEATHER-CARD  \n%c Version ${CARD_VERSION}  `,
@@ -127,15 +127,10 @@ export class AstroWeatherCard extends LitElement {
     ) as unknown as LovelaceCardEditor;
   }
 
-  public static getStubConfig(_hass, unusedEntities, allEntities) {
-    let entity = unusedEntities.find(
-      (eid) => eid.split("_")[0] === "weather.astroweather"
-    );
-    if (!entity) {
-      entity = allEntities.find(
-        (eid) => eid.split("_")[0] === "weather.astroweather"
-      );
-    }
+  public static getStubConfig(hass, unusedEntities, allEntities) {
+    const entity =
+      astroWeatherEntities(hass, unusedEntities)[0] ??
+      astroWeatherEntities(hass, allEntities)[0];
     return {
       entity,
       details: true,
@@ -178,9 +173,6 @@ export class AstroWeatherCard extends LitElement {
   public setConfig(config) {
     if (!config.entity) {
       throw new Error("Please define an AstroWeather entity");
-    }
-    if (!config.entity.startsWith("weather.astroweather")) {
-      throw new Error("Entity is not an AstroWeather entity");
     }
     this._config = config;
   }
