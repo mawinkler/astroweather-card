@@ -7,6 +7,7 @@ import {
 } from "custom-card-helpers";
 import { customElement, property, state } from "lit/decorators.js";
 import { localize } from "./localize";
+import { astroWeatherEntities } from "./entity-check";
 
 interface CardConfig extends LovelaceCardConfig {
   entity: string;
@@ -176,9 +177,7 @@ export class AstroWeatherCardEditor
       return html``;
     }
 
-    const entities = Object.keys(this.hass.states).filter((e) =>
-      e.startsWith("weather.astroweather")
-    );
+    const entities = astroWeatherEntities(this.hass, Object.keys(this.hass.states));
 
     return html`
       <div class="card-config">
