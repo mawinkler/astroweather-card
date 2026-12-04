@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.85.0](https://github.com/mawinkler/astroweather-card/compare/v0.84.2...v0.85.0) (2026-12-05)
+
+### New Features
+
+- **Imaging window and dew risk**: The details show the best imaging window of the coming night and when dew becomes likely, e.g. "Fenster: 22:40–03:00" and "Tau ab: 23:00" ("jetzt" if the risk has already begun, "–" if there is no window or no dew risk tonight). Both are in the second row, next to ASD and DSD, followed by a divider line. The chart shades the imaging window in light green, with a stronger strip at the top. Requires AstroWeather 0.84.0; with older versions the two entries and the shading are not shown.
+
 ## [0.84.2](https://github.com/mawinkler/astroweather-card/compare/v0.84.1...v0.84.2) (2026-12-01)
 
 ### Fixes

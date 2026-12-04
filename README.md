@@ -1,6 +1,6 @@
 # Lovelace AstroWeather Card
 
-![GitHub release](https://img.shields.io/badge/release-v0.84.2-blue)
+![GitHub release](https://img.shields.io/badge/release-v0.85.0-blue)
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/custom-components/hacs)
 
 This is a custom weather card for my custom [Home Assistant](https://www.home-assistant.io/) integration [AstroWeather](https://github.com/mawinkler/astroweather).
@@ -8,6 +8,8 @@ This is a custom weather card for my custom [Home Assistant](https://www.home-as
 <img src="./images/astroweather-card.png" alt="AstroWeather Card" width="400"/>
 
 The percentages that are calculated and graphed are to be read like 100% is perfect, 0% is bad. This also means, that a percentage of e.g. 87% for cloud does stand for a sky being nearly cloud free ;-).
+
+The details show the best imaging window of the coming night ("Window: 22:40–03:00") and when dew becomes likely ("Dew from: 23:00"), and the chart shades the imaging window in light green. This requires AstroWeather 0.84.0 or newer. The minimum condition for the window is set in the options of the integration.
 
 Thanks for all picking this card up.
 

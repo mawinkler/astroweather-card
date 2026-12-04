@@ -7,7 +7,7 @@ import { getLanguage, localize, TranslationKey } from "./localize";
 import { astroWeatherEntities, checkEntity } from "./entity-check";
 import "./astroweather-card-editor";
 
-const CARD_VERSION = "v0.84.2";
+const CARD_VERSION = "v0.85.0";
 
 console.info(
   `%c  ASTROWEATHER-CARD  \n%c Version ${CARD_VERSION}  `,
@@ -491,6 +491,18 @@ export class AstroWeatherCard extends LitElement {
             maximumFractionDigits: 1,
           })
         : undefined;
+    // Since AstroWeather 0.84.0. The attributes exist but are null when there is no
+    // imaging window or no dew risk tonight.
+    const hasNightPlanning = "imaging_window_start" in stateObj.attributes;
+    const imaging_window = this._formatTimeRange(
+      stateObj.attributes.imaging_window_start,
+      stateObj.attributes.imaging_window_end,
+      lang
+    );
+    const dew_risk_from = this._formatTimeOrNow(
+      stateObj.attributes.dew_risk_from,
+      lang
+    );
     const moon_next_new_moon = new Date(
       stateObj.attributes.moon_next_new_moon
     ).toLocaleDateString(lang, {
@@ -537,6 +549,18 @@ export class AstroWeatherCard extends LitElement {
           <ha-icon icon="mdi:shield-moon"></ha-icon>
           <b>${this._t("details.dsd")}: ${dsd_h}h ${dsd_m}min</b>
         </li>
+        ${hasNightPlanning
+          ? html`<li>
+                <ha-icon icon="mdi:telescope"></ha-icon>
+                ${this._t("details.imaging_window")}: ${imaging_window}
+              </li>
+              <li>
+                <ha-icon icon="mdi:water-alert-outline"></ha-icon>
+                ${this._t("details.dew_risk_from")}: ${dew_risk_from}
+              </li>`
+          : ""}
+        </div>
+        <div class="details-section">
         <li>
           <ha-icon icon="mdi:weather-snowy-rainy"></ha-icon>
           <b
@@ -1074,6 +1098,36 @@ export class AstroWeatherCard extends LitElement {
       },
     };
 
+    // Shades tonight's imaging window. The labels are hourly, so the window's start
+    // and end are placed between them by their minutes.
+    const imagingWindowBackgroundPlugin = {
+      id: "imagingWindowBackground",
+      beforeDraw(chart: any, _args: any, pluginOptions: any) {
+        const xAxis = chart.scales["DateTimeAxis"] || chart.scales["x"];
+        const labels = (chart.data.labels || []) as string[];
+        if (!xAxis || labels.length < 2 || !pluginOptions?.start || !pluginOptions?.end) return;
+
+        const first = new Date(labels[0]).getTime();
+        const step = new Date(labels[1]).getTime() - first;
+        if (!step) return;
+        const toIndex = (value: string) => (new Date(value).getTime() - first) / step;
+        const startIndex = Math.max(toIndex(pluginOptions.start), 0);
+        const endIndex = Math.min(toIndex(pluginOptions.end), labels.length - 1);
+        if (endIndex <= startIndex) return;
+
+        const { ctx, chartArea: { top, bottom } } = chart;
+        const xStart = xAxis.getPixelForValue(startIndex);
+        const xEnd = xAxis.getPixelForValue(endIndex);
+        ctx.save();
+        ctx.fillStyle = pluginOptions.color;
+        ctx.fillRect(xStart, top, xEnd - xStart, bottom - top);
+        // A stronger strip at the top marks the window even over dark backgrounds
+        ctx.fillStyle = pluginOptions.stripColor;
+        ctx.fillRect(xStart, top, xEnd - xStart, 3);
+        ctx.restore();
+      },
+    };
+
     this._forecastChart ||= new Chart(ctx, {
       type: "bar",
       data: {
@@ -1462,10 +1516,19 @@ export class AstroWeatherCard extends LitElement {
             sunRiseHour: sun_next_rising_astro,
             color: "rgba(0, 0, 0, 0.25)",
           },
+          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+          // @ts-ignore: custom plugin options not in Chart.js type definitions
+          imagingWindowBackground: {
+            start: this._weather?.attributes.imaging_window_start,
+            end: this._weather?.attributes.imaging_window_end,
+            color: "rgba(195, 232, 141, 0.12)",
+            stripColor: "rgba(195, 232, 141, 0.8)",
+          },
         },
       },
       plugins: [
         astroDarknessBackgroundPlugin,
+        imagingWindowBackgroundPlugin,
       ],
     });
   }
@@ -1603,6 +1666,13 @@ export class AstroWeatherCard extends LitElement {
       conditionDataset.pointBorderColor = condPointBorderColor;
       conditionDataset.pointRadius = condPointRadius;
 
+      const imagingWindow: any = (this._forecastChart.options.plugins as any)
+        .imagingWindowBackground;
+      if (imagingWindow) {
+        imagingWindow.start = this._weather?.attributes.imaging_window_start;
+        imagingWindow.end = this._weather?.attributes.imaging_window_end;
+      }
+
       rescaleY(this._forecastChart, {
         axisId: "PrecipitationAxis",
         precipMax: precipMax,
@@ -1611,6 +1681,27 @@ export class AstroWeatherCard extends LitElement {
 
       this._forecastChart.update("none");
     }
+  }
+
+  private _formatTime(value: string, lang: string): string {
+    return new Date(value).toLocaleTimeString(lang, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+  }
+
+  // "22:40–03:00", or "–" without a window
+  private _formatTimeRange(start: string | null, end: string | null, lang: string): string {
+    if (!start || !end) return "–";
+    return `${this._formatTime(start, lang)}–${this._formatTime(end, lang)}`;
+  }
+
+  // "23:00", "now" once the time has passed, or "–" without one
+  private _formatTimeOrNow(value: string | null, lang: string): string {
+    if (!value) return "–";
+    if (new Date(value).getTime() <= Date.now()) return this._t("details.now");
+    return this._formatTime(value, lang);
   }
 
   private _t(
