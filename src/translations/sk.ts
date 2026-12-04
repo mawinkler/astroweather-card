@@ -41,6 +41,9 @@ export const sk: Translations = {
     gfs: "GFS",
     gfs_active: "Aktívne",
     gfs_estimated: "Odhadované",
+    imaging_window: "Okno",
+    dew_risk_from: "Rosa od",
+    now: "teraz",
   },
   deepsky: {
     precipitation: "Zrážky",

@@ -40,6 +40,9 @@ export const en = {
     gfs: "GFS",
     gfs_active: "Active",
     gfs_estimated: "Estimated",
+    imaging_window: "Window",
+    dew_risk_from: "Dew from",
+    now: "now",
   },
   deepsky: {
     precipitation: "Precip",

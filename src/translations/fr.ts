@@ -41,6 +41,9 @@ export const fr: Translations = {
     gfs: "GFS",
     gfs_active: "Actif",
     gfs_estimated: "Estimé",
+    imaging_window: "Fenêtre",
+    dew_risk_from: "Rosée dès",
+    now: "maintenant",
   },
   deepsky: {
     precipitation: "Précip.",
