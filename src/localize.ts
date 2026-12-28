@@ -4,9 +4,11 @@ import { fr } from "./translations/fr";
 import { it } from "./translations/it";
 import { pl } from "./translations/pl";
 import { sk } from "./translations/sk";
+import { nl } from "./translations/nl";
+import { ar } from "./translations/ar";
 
 // Same languages as the AstroWeather integration
-const LANGUAGES: Record<string, Translations> = { en, de, fr, it, pl, sk };
+const LANGUAGES: Record<string, Translations> = { en, de, fr, it, pl, sk, nl, ar };
 
 type Section = keyof Translations;
 export type TranslationKey = {
