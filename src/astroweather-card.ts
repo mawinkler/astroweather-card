@@ -303,7 +303,6 @@ export class AstroWeatherCard extends LitElement {
     await this.updateComplete;
 
     this._initChartIfNeeded();
-    this._alignCloudLanes();
 
     if (
       changedProperties.has("_config") &&
@@ -314,8 +313,14 @@ export class AstroWeatherCard extends LitElement {
       const entityChanged =
         oldConfig && this._config.entity !== oldConfig.entity;
 
-      // The modern and the classic layout configure the chart differently
-      if (oldConfig && (oldConfig.layout === "classic") !== (this._config.layout === "classic")) {
+      // The modern and the classic layout configure the chart differently,
+      // and the modern one leaves out the cloud lines while the timeline
+      // shows the cloud layers
+      if (
+        oldConfig &&
+        ((oldConfig.layout === "classic") !== (this._config.layout === "classic") ||
+          (oldConfig.details !== false) !== (this._config.details !== false))
+      ) {
         this._forecastChart?.destroy();
         this._forecastChart = undefined;
         this._initChartIfNeeded();
@@ -399,9 +404,6 @@ export class AstroWeatherCard extends LitElement {
                 : ""}`
             : this._renderModern(stateObj, lang)}
           ${this._config.forecast !== false ? this._renderForecast(lang) : ""}
-          ${this._config.graph !== false && this._config.layout !== "classic"
-            ? this._renderCloudLanes()
-            : ""}
           ${this._config.graph !== false
             ? html`<div class="chart-container">
                 <canvas id="forecastChart"></canvas>
@@ -690,6 +692,7 @@ export class AstroWeatherCard extends LitElement {
 
     return html`
       ${header}
+      <div class="m-timeline">
       <div class="m-moon-track">
         ${moonUp.map(([from, to]) => {
           const left = pos(from);
@@ -719,12 +722,14 @@ export class AstroWeatherCard extends LitElement {
             </div>`
           : ""}
       </div>
+      ${this._renderCloudLanes(span, pos)}
       <div class="m-ticks">
         ${hourTicks(span, hours === 48 ? 4 : 2).map(
           (tick) => html`<span style="left: ${pos(tick)}%"
             >${String(tick.getHours()).padStart(2, "0")}</span
           >`
         )}
+      </div>
       </div>
       ${legend}
     `;
@@ -2093,55 +2098,46 @@ export class AstroWeatherCard extends LitElement {
     this._forecastChart ||= new Chart(ctx, chartConfig);
   }
 
-  // Cloud layers as rows of grey cells above the chart, one cell per hour of
-  // the chart. The darker the cell, the more clouds. Aligned with the chart's
-  // plot area by _alignCloudLanes.
-  private _renderCloudLanes() {
-    if (this._config.graph_cloudless === false || !this._forecasts?.length) return "";
-    const hours = this._forecasts.slice(0, Number(this._config.number_of_forecasts) || 5);
-    if (hours.length < 2) return "";
-    const rows: Array<[string, (hourly: any) => number]> = [
-      [this._t("chart.clouds_high"), (h) => h.cloud_area_fraction_high],
-      [this._t("chart.clouds_medium"), (h) => h.cloud_area_fraction_medium],
-      [this._t("chart.clouds_low"), (h) => h.cloud_area_fraction_low],
-      ["Σ", (h) => 100 - h.cloudless_percentage],
+  // Cloud layers (high, medium, low) as rows of grey cells under the night
+  // bar, one cell per forecast hour. The darker the cell, the more clouds.
+  private _renderCloudLanes(span: { start: Date; end: Date }, pos: (date: Date) => number) {
+    const HOUR = 3600 * 1000;
+    const hours = (this._forecasts ?? [])
+      .map((hourly) => ({ hourly, time: toDate(hourly.datetime) }))
+      .filter(
+        ({ time }) =>
+          time && time.getTime() + HOUR > span.start.getTime() && time < span.end
+      ) as Array<{ hourly: any; time: Date }>;
+    if (!hours.length) return "";
+    const rows: Array<[string, string]> = [
+      [this._t("chart.clouds_high"), "cloud_area_fraction_high"],
+      [this._t("chart.clouds_medium"), "cloud_area_fraction_medium"],
+      [this._t("chart.clouds_low"), "cloud_area_fraction_low"],
     ];
     const clamp = (value) => Math.min(100, Math.max(0, Number(value) || 0));
-    return html`<div id="cloudLanes" class="m-lanes">
+    return html`<div class="m-lanes">
       ${rows.map(
-        ([label, value]) => html`<div
-          class="m-lane"
-          style="grid-template-columns: repeat(${hours.length}, minmax(0, 1fr))"
-        >
+        ([label, key]) => html`<div class="m-lane">
           <span class="m-lane-label">${label}</span>
-          ${hours.map((hourly) => {
-            const cover = clamp(value(hourly));
-            const hour = String(new Date(hourly.datetime).getHours()).padStart(2, "0");
-            return html`<i
-              style="background: color-mix(in srgb, var(--aw-cloud) ${Math.round(cover * 0.9)}%, transparent)"
-              title="${label} ${hour}:00: ${Math.round(cover)} %"
-            ></i>`;
+          ${hours.map(({ hourly, time }) => {
+            const cover = clamp(hourly[key]);
+            const left = pos(time);
+            const width = pos(new Date(time.getTime() + HOUR)) - left;
+            const hour = String(time.getHours()).padStart(2, "0");
+            return width > 0
+              ? html`<i
+                  style="left: ${left}%; width: ${width}%; background: color-mix(in srgb, var(--aw-cloud) ${Math.round(cover * 0.9)}%, transparent)"
+                  title="${label} ${hour}:00: ${Math.round(cover)} %"
+                ></i>`
+              : "";
           })}
         </div>`
       )}
     </div>`;
   }
 
-  // Lines the cloud rows up with the chart's hourly slots
-  private _alignCloudLanes(chart: any = this._forecastChart) {
-    const lanes = this.shadowRoot?.getElementById("cloudLanes") as HTMLElement | null;
-    const xAxis = chart?.scales?.x;
-    const count = chart?.data?.labels?.length ?? 0;
-    if (!lanes || !xAxis || count < 2) return;
-    const first = xAxis.getPixelForValue(0);
-    const slot = xAxis.getPixelForValue(1) - first;
-    if (!slot) return;
-    lanes.style.paddingLeft = `${first - slot / 2}px`;
-    lanes.style.paddingRight = `${Math.max(0, chart.width - (first + slot * (count - 0.5)))}px`;
-  }
-
   // Changes the chart for the modern layout: twilight, Moon and the current
-  // time in the background, cloud layers above the chart instead of lines,
+  // time in the background, no cloud layer lines while the timeline shows them,
   // larger labels, a tooltip with all values of an hour, fewer axes, fewer
   // series at the start and the condition line colored by its level.
   private _modernizeChart(config: any) {
@@ -2170,9 +2166,13 @@ export class AstroWeatherCard extends LitElement {
         borderColor: (ctx) => levelColor((ctx.p0.parsed.y + ctx.p1.parsed.y) / 2),
       },
     });
-    // Shown as cloud rows above the chart
-    for (const index of [DATASET.CLOUDS_HIGH, DATASET.CLOUDS_MEDIUM, DATASET.CLOUDS_LOW]) {
-      datasets[index].hidden = true;
+    // The night timeline shows the cloud layers as rows, so the chart leaves
+    // out their lines while the timeline is shown
+    const lanesInTimeline = this._config.details !== false;
+    if (lanesInTimeline) {
+      for (const index of [DATASET.CLOUDS_HIGH, DATASET.CLOUDS_MEDIUM, DATASET.CLOUDS_LOW]) {
+        datasets[index].hidden = true;
+      }
     }
     // Only condition, cloudless, seeing and transparency at the start, the
     // others can be switched on in the legend
@@ -2207,8 +2207,10 @@ export class AstroWeatherCard extends LitElement {
     legend.labels.padding = 8;
     const filter = legend.labels.filter;
     legend.labels.filter = (item, data) =>
-      ![DATASET.CLOUDS_HIGH, DATASET.CLOUDS_MEDIUM, DATASET.CLOUDS_LOW].includes(item.datasetIndex) &&
-      filter(item, data);
+      !(
+        lanesInTimeline &&
+        [DATASET.CLOUDS_HIGH, DATASET.CLOUDS_MEDIUM, DATASET.CLOUDS_LOW].includes(item.datasetIndex)
+      ) && filter(item, data);
     options.plugins.tooltip.caretPadding = 8;
 
     // Twilight like the night timeline, the Moon as a strip at the bottom and
@@ -2312,18 +2314,10 @@ export class AstroWeatherCard extends LitElement {
       },
     };
 
-    const lanesPlugin = {
-      id: "awCloudLanes",
-      afterLayout(chart: any) {
-        card._alignCloudLanes(chart);
-      },
-    };
-
     config.plugins = [
       skyPlugin,
       ...config.plugins.filter((plugin) => plugin.id !== "astroDarknessBackground"),
       crosshairPlugin,
-      lanesPlugin,
     ];
   }
 

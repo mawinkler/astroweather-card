@@ -213,31 +213,6 @@ const style = css`
         --aw-moon: #b9c0cc;
         --aw-cloud: #a7afb9;
     }
-    .m-lanes {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        margin-bottom: 4px;
-        box-sizing: border-box;
-    }
-    .m-lane {
-        position: relative;
-        display: grid;
-        gap: 1px;
-        height: 8px;
-    }
-    .m-lane i {
-        border-radius: 1px;
-    }
-    .m-lane-label {
-        position: absolute;
-        right: 100%;
-        top: -3px;
-        padding-right: 6px;
-        font-size: 10px;
-        line-height: 14px;
-        color: var(--secondary-text-color);
-    }
     .modern {
         display: flex;
         flex-direction: column;
@@ -345,6 +320,39 @@ const style = css`
         justify-content: space-between;
         align-items: baseline;
         gap: 12px;
+    }
+    /* Leaves room on the left for the labels of the cloud rows */
+    .m-timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-left: 18px;
+    }
+    .m-lanes {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: -2px;
+    }
+    .m-lane {
+        position: relative;
+        height: 7px;
+    }
+    .m-lane i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-right: 1px solid var(--card-background-color, transparent);
+        box-sizing: border-box;
+    }
+    .m-lane-label {
+        position: absolute;
+        right: 100%;
+        top: -4px;
+        padding-right: 5px;
+        font-size: 10px;
+        line-height: 14px;
+        color: var(--secondary-text-color);
     }
     .m-moon-track {
         position: relative;
