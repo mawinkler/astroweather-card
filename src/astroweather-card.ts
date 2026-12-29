@@ -750,7 +750,7 @@ export class AstroWeatherCard extends LitElement {
     const hours = this._hourlyCloudless(span.start, span.end);
     if (!hours.length) return "";
     const veil = (cloudless: number) =>
-      `color-mix(in srgb, var(--aw-cloud) ${Math.round((100 - cloudless) * 0.85)}%, transparent)`;
+      `color-mix(in srgb, var(--aw-cloud) ${Math.round((100 - cloudless) * 0.6)}%, transparent)`;
     const first = hours[0];
     const last = hours[hours.length - 1];
     const stops = [
