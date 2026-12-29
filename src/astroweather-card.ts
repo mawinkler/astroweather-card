@@ -302,6 +302,7 @@ export class AstroWeatherCard extends LitElement {
     await this.updateComplete;
 
     this._initChartIfNeeded();
+    this._alignCloudLanes();
 
     if (
       changedProperties.has("_config") &&
@@ -311,6 +312,13 @@ export class AstroWeatherCard extends LitElement {
 
       const entityChanged =
         oldConfig && this._config.entity !== oldConfig.entity;
+
+      // The modern and the classic layout configure the chart differently
+      if (oldConfig && (oldConfig.layout === "classic") !== (this._config.layout === "classic")) {
+        this._forecastChart?.destroy();
+        this._forecastChart = undefined;
+        this._initChartIfNeeded();
+      }
 
       if (entityChanged) {
         if (
@@ -390,6 +398,9 @@ export class AstroWeatherCard extends LitElement {
                 : ""}`
             : this._renderModern(stateObj, lang)}
           ${this._config.forecast !== false ? this._renderForecast(lang) : ""}
+          ${this._config.graph !== false && this._config.layout !== "classic"
+            ? this._renderCloudLanes()
+            : ""}
           ${this._config.graph !== false
             ? html`<div class="chart-container">
                 <canvas id="forecastChart"></canvas>
@@ -1682,7 +1693,7 @@ export class AstroWeatherCard extends LitElement {
       },
     };
 
-    this._forecastChart ||= new Chart(ctx, {
+    const chartConfig: any = {
       type: "bar",
       data: {
         labels: dateTime,
@@ -1859,7 +1870,7 @@ export class AstroWeatherCard extends LitElement {
               font: {
                 size: 8,
               },
-              callback: function (value) {
+              callback: function (this: any, value) {
                 const datetime = this.getLabelForValue(Number(value));
                 return new Date(datetime).toLocaleTimeString(lang, {
                   hour12: false,
@@ -2084,7 +2095,245 @@ export class AstroWeatherCard extends LitElement {
         astroDarknessBackgroundPlugin,
         imagingWindowBackgroundPlugin,
       ],
+    };
+    if (this._config.layout !== "classic") {
+      this._modernizeChart(chartConfig);
+    }
+    this._forecastChart ||= new Chart(ctx, chartConfig);
+  }
+
+  // Cloud layers as rows of grey cells above the chart, one cell per hour of
+  // the chart. The darker the cell, the more clouds. Aligned with the chart's
+  // plot area by _alignCloudLanes.
+  private _renderCloudLanes() {
+    if (this._config.graph_cloudless === false || !this._forecasts?.length) return "";
+    const hours = this._forecasts.slice(0, Number(this._config.number_of_forecasts) || 5);
+    if (hours.length < 2) return "";
+    const rows: Array<[string, (hourly: any) => number]> = [
+      [this._t("chart.clouds_high"), (h) => h.cloud_area_fraction_high],
+      [this._t("chart.clouds_medium"), (h) => h.cloud_area_fraction_medium],
+      [this._t("chart.clouds_low"), (h) => h.cloud_area_fraction_low],
+      ["Σ", (h) => 100 - h.cloudless_percentage],
+    ];
+    const clamp = (value) => Math.min(100, Math.max(0, Number(value) || 0));
+    return html`<div id="cloudLanes" class="m-lanes">
+      ${rows.map(
+        ([label, value]) => html`<div
+          class="m-lane"
+          style="grid-template-columns: repeat(${hours.length}, minmax(0, 1fr))"
+        >
+          <span class="m-lane-label">${label}</span>
+          ${hours.map((hourly) => {
+            const cover = clamp(value(hourly));
+            const hour = String(new Date(hourly.datetime).getHours()).padStart(2, "0");
+            return html`<i
+              style="background: color-mix(in srgb, var(--aw-cloud) ${Math.round(cover * 0.9)}%, transparent)"
+              title="${label} ${hour}:00: ${Math.round(cover)} %"
+            ></i>`;
+          })}
+        </div>`
+      )}
+    </div>`;
+  }
+
+  // Lines the cloud rows up with the chart's hourly slots
+  private _alignCloudLanes(chart: any = this._forecastChart) {
+    const lanes = this.shadowRoot?.getElementById("cloudLanes") as HTMLElement | null;
+    const xAxis = chart?.scales?.x;
+    const count = chart?.data?.labels?.length ?? 0;
+    if (!lanes || !xAxis || count < 2) return;
+    const first = xAxis.getPixelForValue(0);
+    const slot = xAxis.getPixelForValue(1) - first;
+    if (!slot) return;
+    lanes.style.paddingLeft = `${first - slot / 2}px`;
+    lanes.style.paddingRight = `${Math.max(0, chart.width - (first + slot * (count - 0.5)))}px`;
+  }
+
+  // Changes the chart for the modern layout: twilight, Moon and the current
+  // time in the background, cloud layers above the chart instead of lines,
+  // larger labels, a tooltip with all values of an hour, fewer axes, fewer
+  // series at the start and the condition line colored by its level.
+  private _modernizeChart(config: any) {
+    const card = this;
+    const lang = getLanguage(this._hass);
+    const host = getComputedStyle(this);
+    const cssVar = (name: string, fallback: string) =>
+      host.getPropertyValue(name).trim() || fallback;
+    const moonColor = cssVar("--aw-moon", "#b9c0cc");
+    const textColor = getComputedStyle(document.body).getPropertyValue("--primary-text-color") || "#e1e1e1";
+    // Line colors of the five condition levels. The bad levels are lighter
+    // than the cells of the deep sky forecast, so the line stays visible.
+    const levelColors = ["#8a8f99", "#6f9c86", "#5fb07a", "#8fd18a", "#c3f0a0"];
+    const levelColor = (value: number) => levelColors[Math.max(1, conditionLevel(value)) - 1];
+    const DAY = 24 * 3600 * 1000;
+
+    const datasets = config.data.datasets;
+    Object.assign(datasets[DATASET.CONDITION], {
+      borderDash: [],
+      borderWidth: 3,
+      borderColor: levelColors[3],
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      pointStyle: "circle",
+      segment: {
+        borderColor: (ctx) => levelColor((ctx.p0.parsed.y + ctx.p1.parsed.y) / 2),
+      },
     });
+    // Shown as cloud rows above the chart
+    for (const index of [DATASET.CLOUDS_HIGH, DATASET.CLOUDS_MEDIUM, DATASET.CLOUDS_LOW]) {
+      datasets[index].hidden = true;
+    }
+    // Only condition, cloudless, seeing and transparency at the start, the
+    // others can be switched on in the legend
+    for (const index of [DATASET.TEMPERATURE, DATASET.CALM, DATASET.LI, DATASET.PRECIP, DATASET.FOG]) {
+      datasets[index].hidden = true;
+    }
+
+    const options = config.options;
+    const scales = options.scales;
+    for (const scale of Object.values(scales) as any[]) {
+      if (scale.ticks?.font) scale.ticks.font.size = 10;
+    }
+    // Axes of hidden series disappear with them; LI has no axis of its own,
+    // its values are in the tooltip
+    scales.TemperatureAxis.display = "auto";
+    scales.PrecipitationAxis.display = "auto";
+    scales.LiftedIndexAxis.display = false;
+    scales.DateTimeAxis.ticks.autoSkip = false;
+    scales.DateTimeAxis.ticks.font.size = 11;
+    // A time every three hours, the weekday at midnight
+    scales.DateTimeAxis.ticks.callback = function (value) {
+      const date = new Date(this.getLabelForValue(Number(value)));
+      const hour = date.getHours();
+      if (hour % 3 !== 0) return "";
+      if (hour === 0) return date.toLocaleDateString(lang, { weekday: "short" });
+      return String(hour).padStart(2, "0");
+    };
+
+    options.interaction = { mode: "index", intersect: false };
+    const legend = options.plugins.legend;
+    legend.labels.font.size = 11;
+    legend.labels.padding = 8;
+    const filter = legend.labels.filter;
+    legend.labels.filter = (item, data) =>
+      ![DATASET.CLOUDS_HIGH, DATASET.CLOUDS_MEDIUM, DATASET.CLOUDS_LOW].includes(item.datasetIndex) &&
+      filter(item, data);
+    options.plugins.tooltip.caretPadding = 8;
+
+    // Twilight like the night timeline, the Moon as a strip at the bottom and
+    // a line at the current time
+    const skyPlugin = {
+      id: "awSky",
+      beforeDraw(chart: any) {
+        const a = card._weather?.attributes;
+        const labels = (chart.data.labels || []) as string[];
+        const xAxis = chart.scales.x;
+        if (!a || !xAxis || labels.length < 2) return;
+        const t0 = new Date(labels[0]).getTime();
+        const step = new Date(labels[1]).getTime() - t0;
+        if (!step) return;
+        const x0 = xAxis.getPixelForValue(0);
+        const slot = xAxis.getPixelForValue(1) - x0;
+        const xOf = (date: Date) => x0 + ((date.getTime() - t0) / step) * slot;
+        const { ctx, chartArea } = chart;
+        const { top, bottom, left, right } = chartArea;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, top, right - left, bottom - top);
+        ctx.clip();
+
+        const night = nightEvents(a);
+        if (night) {
+          for (let k = 0; k < 4; k++) {
+            const shift = (date?: Date) => (date ? new Date(date.getTime() + k * DAY) : undefined);
+            const start = shift(night.start) as Date;
+            const end = shift(night.end) as Date;
+            const xs = xOf(start);
+            const xe = xOf(end);
+            if (xe < left || xs > right || xe <= xs) continue;
+            const span = end.getTime() - start.getTime();
+            const gradient = ctx.createLinearGradient(xs, 0, xe, 0);
+            const shade = (alpha: number) => `rgba(11, 16, 32, ${alpha})`;
+            gradient.addColorStop(0, shade(0));
+            const stops: Array<[Date | undefined, number]> = [
+              [night.sunset, 0.08],
+              [night.civilDusk, 0.2],
+              [night.nauticalDusk, 0.32],
+              [night.astroDusk, 0.45],
+              [night.astroDawn, 0.45],
+              [night.nauticalDawn, 0.32],
+              [night.civilDawn, 0.2],
+              [night.sunrise, 0.08],
+            ];
+            for (const [date, alpha] of stops) {
+              const shifted = shift(date);
+              if (!shifted) continue;
+              const offset = (shifted.getTime() - start.getTime()) / span;
+              gradient.addColorStop(Math.min(1, Math.max(0, offset)), shade(alpha));
+            }
+            gradient.addColorStop(1, shade(0));
+            ctx.fillStyle = gradient;
+            ctx.fillRect(xs, top, xe - xs, bottom - top);
+          }
+        }
+
+        const moon = moonUpIntervals(
+          toDate(a.moon_next_rising),
+          toDate(a.moon_next_setting),
+          new Date(t0 - step / 2),
+          new Date(t0 + step * (labels.length - 0.5))
+        );
+        ctx.fillStyle = moonColor;
+        ctx.globalAlpha = 0.7;
+        for (const [from, to] of moon) {
+          ctx.fillRect(xOf(from), bottom - 3, xOf(to) - xOf(from), 3);
+        }
+        ctx.globalAlpha = 1;
+
+        const now = xOf(new Date());
+        if (now >= left && now <= right) {
+          ctx.fillStyle = textColor;
+          ctx.globalAlpha = 0.6;
+          ctx.fillRect(now - 0.75, top, 1.5, bottom - top);
+        }
+        ctx.restore();
+      },
+    };
+
+    // Vertical line at the hour under the pointer
+    const crosshairPlugin = {
+      id: "awCrosshair",
+      afterDatasetsDraw(chart: any) {
+        const active = chart.tooltip?.getActiveElements?.() ?? [];
+        if (!active.length) return;
+        const x = active[0].element.x;
+        const { ctx, chartArea } = chart;
+        ctx.save();
+        ctx.strokeStyle = textColor;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.restore();
+      },
+    };
+
+    const lanesPlugin = {
+      id: "awCloudLanes",
+      afterLayout(chart: any) {
+        card._alignCloudLanes(chart);
+      },
+    };
+
+    config.plugins = [
+      skyPlugin,
+      ...config.plugins.filter((plugin) => plugin.id !== "astroDarknessBackground"),
+      crosshairPlugin,
+      lanesPlugin,
+    ];
   }
 
   private _updateChart() {
@@ -2215,10 +2464,13 @@ export class AstroWeatherCard extends LitElement {
       this._forecastChart.data.datasets[DATASET.PRECIP].data = precip;
       this._forecastChart.data.datasets[DATASET.FOG].data = fog;
 
-      // Apply the per-point styling to the "Condition" dataset
-      const conditionDataset: any = this._forecastChart.data.datasets[DATASET.CONDITION];
-      conditionDataset.pointBorderColor = condPointBorderColor;
-      conditionDataset.pointRadius = condPointRadius;
+      // Apply the per-point styling to the "Condition" dataset. The modern
+      // layout colors the line by condition instead.
+      if (this._config.layout === "classic") {
+        const conditionDataset: any = this._forecastChart.data.datasets[DATASET.CONDITION];
+        conditionDataset.pointBorderColor = condPointBorderColor;
+        conditionDataset.pointRadius = condPointRadius;
+      }
 
       const imagingWindow: any = (this._forecastChart.options.plugins as any)
         .imagingWindowBackground;

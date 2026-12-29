@@ -202,7 +202,7 @@ const style = css`
         padding: 8px;
     }
     /* Modern layout */
-    .modern {
+    :host {
         --aw-level-1: #2a2f3a;
         --aw-level-2: #35524a;
         --aw-level-3: #3f7a5c;
@@ -212,6 +212,33 @@ const style = css`
         --aw-dew: #82aaff;
         --aw-moon: #b9c0cc;
         --aw-cloud: #a7afb9;
+    }
+    .m-lanes {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-bottom: 4px;
+        box-sizing: border-box;
+    }
+    .m-lane {
+        position: relative;
+        display: grid;
+        gap: 1px;
+        height: 8px;
+    }
+    .m-lane i {
+        border-radius: 1px;
+    }
+    .m-lane-label {
+        position: absolute;
+        right: 100%;
+        top: -3px;
+        padding-right: 6px;
+        font-size: 10px;
+        line-height: 14px;
+        color: var(--secondary-text-color);
+    }
+    .modern {
         display: flex;
         flex-direction: column;
         color: var(--primary-text-color);
