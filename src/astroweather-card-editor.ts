@@ -8,6 +8,7 @@ import {
 import { customElement, property, state } from "lit/decorators.js";
 import { localize } from "./localize";
 import { astroWeatherEntities } from "./entity-check";
+import { configuredTiles, TILE_KEYS } from "./tiles";
 
 interface CardConfig extends LovelaceCardConfig {
   entity: string;
@@ -191,6 +192,55 @@ export class AstroWeatherCardEditor
             @change="${this._valueChanged}"
             allow-custom-entity
           ></ha-entity-picker>
+          <ha-selector
+            .hass=${this.hass}
+            .selector=${{
+              select: {
+                mode: "dropdown",
+                options: [
+                  { value: "modern", label: localize(this.hass, "editor.layout_modern") },
+                  { value: "classic", label: localize(this.hass, "editor.layout_classic") },
+                ],
+              },
+            }}
+            .value=${this._config.layout === "classic" ? "classic" : "modern"}
+            .label=${localize(this.hass, "editor.layout")}
+            @value-changed=${(ev: CustomEvent) => this._setValue("layout", ev.detail.value)}
+          ></ha-selector>
+          ${this._config.layout !== "classic"
+            ? html`<ha-selector
+                  .hass=${this.hass}
+                  .selector=${{
+                    select: {
+                      mode: "dropdown",
+                      options: [
+                        { value: "24", label: "24 h" },
+                        { value: "48", label: "48 h" },
+                      ],
+                    },
+                  }}
+                  .value=${String(Number(this._config.timeline_hours) >= 48 ? 48 : 24)}
+                  .label=${localize(this.hass, "editor.timeline_hours")}
+                  @value-changed=${(ev: CustomEvent) =>
+                    this._setValue("timeline_hours", Number(ev.detail.value))}
+                ></ha-selector>
+                <ha-selector
+                  .hass=${this.hass}
+                  .selector=${{
+                    select: {
+                      multiple: true,
+                      mode: "list",
+                      options: TILE_KEYS.map((key) => ({
+                        value: key,
+                        label: localize(this.hass, `details.${key}` as any),
+                      })),
+                    },
+                  }}
+                  .value=${configuredTiles(this._config)}
+                  .label=${localize(this.hass, "editor.tiles")}
+                  @value-changed=${(ev: CustomEvent) => this._setValue("tiles", ev.detail.value)}
+                ></ha-selector>`
+            : ""}
           <div class="switches">
             <div class="switch">
               <ha-switch
@@ -426,6 +476,11 @@ export class AstroWeatherCardEditor
     `;
   }
 
+  _setValue(key: string, value: unknown) {
+    this._config = { ...this._config, [key]: value };
+    fireEvent(this, "config-changed", { config: this._config });
+  }
+
   _forecastCountChanged(ev: CustomEvent) {
     this._config = { ...this._config, number_of_forecasts: ev.detail.value };
     fireEvent(this, "config-changed", { config: this._config });
@@ -476,6 +531,10 @@ export class AstroWeatherCardEditor
       }
       ha-textfield {
         display: block;
+      }
+      ha-selector {
+        display: block;
+        margin-top: 12px;
       }
     `;
   }

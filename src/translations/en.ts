@@ -48,6 +48,11 @@ export const en = {
   deepsky: {
     precipitation: "Precip",
   },
+  modern: {
+    night: "Night",
+    waxing: "waxing",
+    waning: "waning",
+  },
   chart: {
     condition: "Condition",
     cloudless: "Cloudless",
@@ -63,6 +68,11 @@ export const en = {
     fog: "Fog",
   },
   editor: {
+    layout: "Layout",
+    layout_modern: "Modern",
+    layout_classic: "Classic",
+    timeline_hours: "Timeline",
+    tiles: "Tiles",
     show_current: "Show current",
     show_details: "Show details",
     show_deepsky_details: "Show deepsky details",

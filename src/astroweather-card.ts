@@ -6,6 +6,19 @@ import style from "./style";
 import { getLanguage, localize, TranslationKey } from "./localize";
 import { astroWeatherEntities, checkEntity } from "./entity-check";
 import "./astroweather-card-editor";
+import {
+  conditionLevel,
+  hourTicks,
+  isWaxing,
+  moonPhasePath,
+  moonUpIntervals,
+  nightEvents,
+  NightEvents,
+  position,
+  timelineSpan,
+  toDate,
+} from "./night";
+import { configuredTiles, TileKey, TILE_KEYS } from "./tiles";
 
 const CARD_VERSION = "v0.85.0";
 
@@ -365,13 +378,17 @@ export class AstroWeatherCard extends LitElement {
     return html`
       <ha-card @click=${(e) => this._handlePopup(e, this._config.entity)}>
         <div class="card-content">
-          ${this._config.current !== false ? this._renderCurrent(stateObj) : ""}
-          ${this._config.details !== false
-            ? this._renderDetails(stateObj, lang)
-            : ""}
-          ${this._config.deepskydetails !== false
-            ? this._renderDeepSkyForecast(stateObj)
-            : ""}
+          ${this._config.layout === "classic"
+            ? html`${this._config.current !== false
+                ? this._renderCurrent(stateObj)
+                : ""}
+              ${this._config.details !== false
+                ? this._renderDetails(stateObj, lang)
+                : ""}
+              ${this._config.deepskydetails !== false
+                ? this._renderDeepSkyForecast(stateObj)
+                : ""}`
+            : this._renderModern(stateObj, lang)}
           ${this._config.forecast !== false ? this._renderForecast(lang) : ""}
           ${this._config.graph !== false
             ? html`<div class="chart-container">
@@ -380,6 +397,451 @@ export class AstroWeatherCard extends LitElement {
             : ""}
         </div>
       </ha-card>
+    `;
+  }
+
+  // ###########################################################################
+  // Modern layout
+  // ###########################################################################
+  private _renderModern(stateObj, lang) {
+    const a = stateObj.attributes;
+    const night = nightEvents(a);
+    const sections: unknown[] = [];
+    if (this._config.current !== false) {
+      sections.push(html`${this._renderModernHeader(a, lang)}
+      ${this._renderTiles(a)}`);
+    }
+    if (this._config.details !== false) {
+      sections.push(this._renderTimeline(a, night, lang));
+    }
+    if (this._config.deepskydetails !== false) {
+      sections.push(this._renderDeepSkyStrip(a, night, lang));
+    }
+    if (this._config.details !== false) {
+      sections.push(html`${this._renderCompactDetails(a)}
+      ${this._renderMoon(a, lang)}`);
+    }
+    return html`<div class="modern">
+      ${sections.map((section) => html`<div class="m-section">${section}</div>`)}
+    </div>`;
+  }
+
+  // Current time at the location, as a Date whose local time is the location's
+  private _locationNow(a): Date {
+    const diff = new Date().getTimezoneOffset();
+    return new Date(Date.now() + (a.time_shift ?? 0) * 1000 + diff * 60000);
+  }
+
+  private _renderModernHeader(a, lang) {
+    const value = Math.min(100, Math.max(0, Number(a.condition_percentage) || 0));
+    const level = conditionLevel(a.condition_percentage);
+    const circumference = 2 * Math.PI * 26;
+    const now = this._locationNow(a);
+    const date = now.toLocaleDateString(lang, {
+      weekday: "short",
+      day: "2-digit",
+      month: "2-digit",
+    });
+    const time = now.toLocaleTimeString(lang, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    const gfs = a.gfs_supplementary_data
+      ? this._t("details.gfs_active")
+      : this._t("details.gfs_estimated");
+    return html`
+      <div class="m-header">
+        <div class="m-title">
+          <div class="m-location">${a.location_name || "AstroWeather"}</div>
+          <div class="m-muted">
+            ${date} · ${time} ${this._t("details.local_time")} ·
+            ${this._t("details.gfs")} ${gfs}
+          </div>
+        </div>
+        <div class="m-condition">
+          <div class="m-condition-text">
+            <div class="m-condition-plain">
+              ${this._conditionPlain(a.condition_plain)}
+            </div>
+            <div class="m-muted">${this._t("details.condition")}</div>
+          </div>
+          <svg
+            width="60"
+            height="60"
+            viewBox="0 0 60 60"
+            role="img"
+            aria-label="${this._t("details.condition")} ${value} %"
+          >
+            <circle class="m-ring-track" cx="30" cy="30" r="26"></circle>
+            <circle
+              class="m-ring level-${level}"
+              cx="30"
+              cy="30"
+              r="26"
+              stroke-dasharray="${(circumference * value) / 100} ${circumference}"
+              transform="rotate(-90 30 30)"
+            ></circle>
+            <text class="m-ring-text" x="30" y="35" text-anchor="middle">
+              ${value}%
+            </text>
+          </svg>
+        </div>
+      </div>
+    `;
+  }
+
+  // Label, value and unit of a value that can be shown as a tile
+  private _metric(key: TileKey, a): { label: string; value: string; unit: string } {
+    // Home Assistant converts these to the user's units and names them
+    const windUnit = a.wind_speed_unit ?? this._getUnit("wind_speed");
+    const windSpeed =
+      a.wind_speed_unit || windUnit == "m/s"
+        ? a.wind_speed
+        : Math.round(a.wind_speed * 2.23694);
+    switch (key) {
+      case "condition":
+        return { label: this._t("details.condition"), value: `${a.condition_percentage}`, unit: "%" };
+      case "cloudless":
+        return { label: this._t("details.cloudless"), value: `${a.cloudless_percentage}`, unit: "%" };
+      case "seeing":
+        return { label: this._t("details.seeing"), value: `${a.seeing}`, unit: "″" };
+      case "transparency":
+        return { label: this._t("details.transparency"), value: `${a.transparency}`, unit: "mag" };
+      case "wind":
+        return {
+          label: this._t("details.wind"),
+          value: `${windSpeed}`,
+          unit: `${windUnit} ${a.wind_bearing ?? ""}`.trim(),
+        };
+      case "temperature":
+        return { label: this._t("details.temperature"), value: `${a.temperature}`, unit: a.temperature_unit ?? this._getUnit("temperature") };
+      case "dewpoint":
+        return { label: this._t("details.dewpoint"), value: `${a.dewpoint}`, unit: "°C" };
+      case "humidity":
+        return { label: this._t("details.humidity"), value: `${a.humidity}`, unit: "%" };
+      case "precipitation":
+        return { label: this._t("details.precipitation"), value: `${a.precipitation_amount}`, unit: a.precipitation_unit ?? this._getUnit("precipitation") };
+      case "lifted_index":
+        return { label: this._t("details.lifted_index"), value: `${a.lifted_index}`, unit: "°C" };
+    }
+  }
+
+  private _renderTiles(a) {
+    const tiles = configuredTiles(this._config);
+    if (!tiles.length) return "";
+    return html`
+      <div class="m-tiles">
+        ${tiles.map((key) => {
+          const metric = this._metric(key, a);
+          return html`<div class="m-tile">
+            <div class="m-muted">${metric.label}</div>
+            <div class="m-tile-value">
+              ${metric.value}<span class="m-unit"> ${metric.unit}</span>
+            </div>
+          </div>`;
+        })}
+      </div>
+    `;
+  }
+
+  private _duration(seconds): string {
+    const minutes = Math.round((Number(seconds) || 0) / 60);
+    return `${Math.floor(minutes / 60)}h ${minutes % 60}min`;
+  }
+
+  private _time(date: Date | undefined, lang): string {
+    return date ? this._formatTime(date.toISOString(), lang) : "–";
+  }
+
+  // "↓ 16:23 · ↑ 08:14"
+  private _setRise(set: Date | undefined, rise: Date | undefined, lang) {
+    return html`↓ ${this._time(set, lang)} · ↑ ${this._time(rise, lang)}`;
+  }
+
+  private _renderTimeline(a, night: NightEvents | null, lang) {
+    const header = html`<div class="m-row-header">
+      <div class="m-heading">
+        ${this._t("modern.night")}${night
+          ? html` · ${night.start.toLocaleDateString(lang, {
+              weekday: "short",
+              day: "2-digit",
+              month: "2-digit",
+            })}`
+          : ""}
+      </div>
+      <div class="m-muted">
+        ${this._t("details.asd")} ${this._duration(a.night_duration_astronomical)} ·
+        ${this._t("details.dsd")} ${this._duration(a.deep_sky_darkness)}
+      </div>
+    </div>`;
+
+    const moonRise = toDate(a.moon_next_rising);
+    const moonSet = toDate(a.moon_next_setting);
+    const moonEvents = [
+      ...(moonRise ? [{ time: moonRise, up: true }] : []),
+      ...(moonSet ? [{ time: moonSet, up: false }] : []),
+    ].sort((x, y) => x.time.getTime() - y.time.getTime());
+    const hasNightPlanning = "imaging_window_start" in a;
+    const windowStart = toDate(a.imaging_window_start);
+    const windowEnd = toDate(a.imaging_window_end);
+    const dew = toDate(a.dew_risk_from);
+
+    const legend = html`<div class="m-legend">
+      ${night?.sunset || toDate(a.sun_next_sunset)
+        ? html`<div><span class="m-muted">${this._t("details.sun")}</span>
+            <span>${this._setRise(night?.sunset, night?.sunrise, lang)}</span></div>`
+        : ""}
+      <div><span class="m-muted">${this._t("details.civil")}</span>
+        <span>${this._setRise(night?.civilDusk, night?.civilDawn, lang)}</span></div>
+      <div><span class="m-muted">${this._t("details.nautical")}</span>
+        <span>${this._setRise(night?.nauticalDusk, night?.nauticalDawn, lang)}</span></div>
+      <div><span class="m-muted">${this._t("details.astronomical")}</span>
+        <span>${this._setRise(night?.astroDusk, night?.astroDawn, lang)}</span></div>
+      ${hasNightPlanning
+        ? html`<div><span class="m-muted"><i class="m-key m-key-window"></i>${this._t("details.imaging_window")}</span>
+              <span>${this._formatTimeRange(a.imaging_window_start, a.imaging_window_end, lang)}</span></div>
+            <div><span class="m-muted"><i class="m-key m-key-dew"></i>${this._t("details.dew_risk_from")}</span>
+              <span>${this._formatTimeOrNow(a.dew_risk_from, lang)}</span></div>`
+        : ""}
+      <div><span class="m-muted"><i class="m-key m-key-moon"></i>${this._t("details.moon")}</span>
+        <span>${moonEvents.map(
+          (event, index) =>
+            html`${index ? " · " : ""}${event.up ? "↑" : "↓"} ${this._time(event.time, lang)}`
+        )}</span></div>
+      ${a.moon_next_transit
+        ? html`<div><span class="m-muted">${this._t("details.moon_transit")}</span>
+            <span>${this._time(toDate(a.moon_next_transit), lang)} ·
+              ${a.moon_transit_altitude !== undefined && a.moon_transit_altitude !== null
+                ? `${Math.round(a.moon_transit_altitude)}°`
+                : "–"}</span></div>`
+        : ""}
+    </div>`;
+
+    if (!night) {
+      return html`${header}${legend}`;
+    }
+
+    const hours = Number(this._config.timeline_hours) >= 48 ? 48 : 24;
+    const span = timelineSpan(night, hours);
+    const pos = (date: Date) => position(span, date);
+    const DAY = 24 * 3600 * 1000;
+    const later = (date: Date | undefined, days: number) =>
+      date ? new Date(date.getTime() + days * DAY) : undefined;
+    const sky = {
+      day: "#6f8fb8",
+      horizon: "#b98a6a",
+      civil: "#3b4f78",
+      nautical: "#1f2b47",
+      night: "#0b1020",
+    };
+    const stops: Array<[Date | undefined, string]> = [
+      [night.sunset, sky.horizon],
+      [night.civilDusk, sky.civil],
+      [night.nauticalDusk, sky.nautical],
+      [night.astroDusk, sky.night],
+      [night.astroDawn, sky.night],
+      [night.nauticalDawn, sky.nautical],
+      [night.civilDawn, sky.civil],
+      [night.sunrise, sky.horizon],
+    ];
+    // The second night of the 48 h view repeats the first one a day later,
+    // with daylight in between
+    const nights = hours === 48 ? [0, 1] : [0];
+    const evening = night.sunset ?? night.civilDusk;
+    const morning = night.sunrise ?? night.civilDawn;
+    const HOUR = 3600 * 1000;
+    const allStops = nights.flatMap((k) => [
+      ...(k > 0 && evening
+        ? ([[later(evening, k - 1 / 24), sky.day]] as Array<[Date | undefined, string]>)
+        : []),
+      ...stops.map(([date, color]) => [later(date, k), color] as [Date | undefined, string]),
+      ...(k < nights.length - 1 && morning
+        ? ([[new Date(morning.getTime() + HOUR), sky.day]] as Array<[Date | undefined, string]>)
+        : []),
+    ]);
+    const gradient = [
+      `${sky.day} 0%`,
+      ...allStops
+        .filter(([date]) => date)
+        .map(([date, color]) => `${color} ${pos(date as Date).toFixed(2)}%`),
+      `${sky.day} 100%`,
+    ].join(", ");
+
+    const moonUp = moonUpIntervals(moonRise, moonSet, span.start, span.end);
+    const now = new Date();
+    const showNow = now >= span.start && now <= span.end;
+
+    return html`
+      ${header}
+      <div class="m-moon-track">
+        ${moonUp.map(([from, to]) => {
+          const left = pos(from);
+          const width = pos(to) - left;
+          return html`<div class="m-moon-up" style="left: ${left}%; width: ${width}%"></div>
+            ${from > span.start
+              ? html`<div class="m-moon-label" style="left: ${Math.min(left, 85)}%">
+                  ↑ ${this._time(from, lang)}</div>`
+              : ""}
+            ${to < span.end
+              ? html`<div class="m-moon-label" style="left: ${Math.min(pos(to), 85)}%">
+                  ↓ ${this._time(to, lang)}</div>`
+              : ""}`;
+        })}
+      </div>
+      <div class="m-bar" style="background: linear-gradient(90deg, ${gradient})">
+        ${windowStart && windowEnd
+          ? html`<div
+              class="m-window"
+              style="left: ${pos(windowStart)}%; width: ${pos(windowEnd) - pos(windowStart)}%"
+            ></div>`
+          : ""}
+        ${dew && dew >= span.start && dew <= span.end
+          ? html`<div class="m-dew" style="left: ${pos(dew)}%">
+              <ha-icon icon="mdi:water"></ha-icon>
+            </div>`
+          : ""}
+        ${showNow ? html`<div class="m-now" style="left: ${pos(now)}%"></div>` : ""}
+      </div>
+      <div class="m-ticks">
+        ${hourTicks(span, hours === 48 ? 6 : 2).map(
+          (tick) => html`<span style="left: ${pos(tick)}%"
+            >${String(tick.getHours()).padStart(2, "0")}</span
+          >`
+        )}
+      </div>
+      ${legend}
+    `;
+  }
+
+  // Hourly condition of tonight and tomorrow night as colored cells, from
+  // astronomical dusk to dawn
+  private _renderDeepSkyStrip(a, night: NightEvents | null, lang) {
+    if (!night || !this._forecasts?.length) {
+      return this._renderDeepSkyForecast({ attributes: a });
+    }
+    const HOUR = 3600 * 1000;
+    const DAY = 24 * HOUR;
+    const from = night.astroDusk ?? night.nauticalDusk ?? night.civilDusk ?? night.start;
+    const to = night.astroDawn ?? night.nauticalDawn ?? night.civilDawn ?? night.end;
+    const first = Math.floor(from.getTime() / HOUR) * HOUR;
+    const last = Math.ceil(to.getTime() / HOUR) * HOUR;
+
+    const condition = new Map<number, number>();
+    for (const hourly of this._forecasts) {
+      const time = toDate(hourly.datetime);
+      if (time) condition.set(Math.floor(time.getTime() / HOUR) * HOUR, hourly.condition);
+    }
+
+    const days = ["today", "tomorrow"].map((day, k) => {
+      const cells: Array<{ hour: number; level: number; value?: number }> = [];
+      for (let time = first + k * DAY; time < last + k * DAY; time += HOUR) {
+        const value = condition.get(time);
+        cells.push({
+          hour: new Date(time).getHours(),
+          level: conditionLevel(value),
+          value,
+        });
+      }
+      const precip = a[`deepsky_forecast_${day}_precipitation_amount6`];
+      return {
+        name: new Date(night.start.getTime() + k * DAY).toLocaleDateString(lang, {
+          weekday: "long",
+        }),
+        description: this._forecastDescription(
+          { attributes: a },
+          `deepsky_forecast_${day}_desc`
+        ),
+        precip:
+          precip > 0
+            ? `, ${this._t("deepsky.precipitation")}: ${precip} ${this._getUnit("precipitation")}`
+            : "",
+        cells,
+      };
+    });
+    const shown = days.filter((day) => day.cells.some((cell) => cell.level > 0));
+    if (!shown.length) {
+      return this._renderDeepSkyForecast({ attributes: a });
+    }
+    const hourLabel = (hour: number) => String(hour).padStart(2, "0");
+    const firstHour = new Date(first).getHours();
+    const lastHour = new Date(last).getHours();
+
+    return html`
+      ${shown.map(
+        (day) => html`<div class="m-strip-day">
+          <div class="m-row-header">
+            <span class="m-heading">${day.name}</span>
+            <span class="m-muted">${day.description}${day.precip}</span>
+          </div>
+          <div class="m-strip" style="grid-template-columns: repeat(${day.cells.length}, minmax(0, 1fr))">
+            ${day.cells.map(
+              (cell) => html`<div
+                class="m-cell level-${cell.level}"
+                title="${hourLabel(cell.hour)}:00${cell.value !== undefined ? ` · ${cell.value} %` : ""}"
+              ></div>`
+            )}
+          </div>
+        </div>`
+      )}
+      <div class="m-strip-legend m-muted">
+        <span>${hourLabel(firstHour)}</span>
+        <span class="m-scale">
+          ${this._t("condition.bad")}
+          <span class="m-scale-bar"></span>
+          ${this._t("condition.excellent")}
+        </span>
+        <span>${hourLabel(lastHour)}</span>
+      </div>
+    `;
+  }
+
+  // Everything not shown as a tile
+  private _renderCompactDetails(a) {
+    const tiles = configuredTiles(this._config);
+    const keys = TILE_KEYS.filter(
+      (key) => key !== "condition" && !tiles.includes(key)
+    );
+    return html`
+      <div class="m-list">
+        ${keys.map((key) => {
+          const metric = this._metric(key, a);
+          return html`<div>
+            <span class="m-muted">${metric.label}</span>
+            <span>${metric.value} ${metric.unit}</span>
+          </div>`;
+        })}
+      </div>
+    `;
+  }
+
+  private _renderMoon(a, lang) {
+    const phase = Number(a.moon_phase) || 0;
+    const waxing = isWaxing(a.moon_icon);
+    const southern = Number((this._hass as any)?.config?.latitude) < 0;
+    const date = (value) =>
+      value
+        ? new Date(value).toLocaleDateString(lang, { day: "2-digit", month: "2-digit" })
+        : "–";
+    const trend =
+      phase > 1 && phase < 99
+        ? ` · ${this._t(waxing ? "modern.waxing" : "modern.waning")}`
+        : "";
+    return html`
+      <div class="m-moon">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+          <circle class="m-moon-dark" cx="20" cy="20" r="17"></circle>
+          <path class="m-moon-lit" d="${moonPhasePath(phase, waxing, southern, 20, 17)}"></path>
+        </svg>
+        <div class="m-moon-text">
+          <div class="m-heading">${this._t("details.moon")} ${phase} %${trend}</div>
+          <div class="m-muted">
+            ${this._t("details.new_moon")} ${date(a.moon_next_new_moon)} ·
+            ${this._t("details.full_moon")} ${date(a.moon_next_full_moon)} ·
+            ${this._t("details.dark_night")} ${date(a.moon_next_dark_night)}
+          </div>
+        </div>
+      </div>
     `;
   }
 

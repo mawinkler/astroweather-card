@@ -49,6 +49,11 @@ export const sk: Translations = {
   deepsky: {
     precipitation: "Zrážky",
   },
+  modern: {
+    night: "Noc",
+    waxing: "dorastajúci",
+    waning: "cúvajúci",
+  },
   chart: {
     condition: "Podmienky",
     cloudless: "Bez oblakov",
@@ -64,6 +69,11 @@ export const sk: Translations = {
     fog: "Hmla",
   },
   editor: {
+    layout: "Rozloženie",
+    layout_modern: "Moderné",
+    layout_classic: "Klasické",
+    timeline_hours: "Časová os",
+    tiles: "Dlaždice",
     show_current: "Zobraziť aktuálny stav",
     show_details: "Zobraziť podrobnosti",
     show_deepsky_details: "Zobraziť podrobnosti deep sky",

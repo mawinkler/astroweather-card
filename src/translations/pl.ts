@@ -49,6 +49,11 @@ export const pl: Translations = {
   deepsky: {
     precipitation: "Opady",
   },
+  modern: {
+    night: "Noc",
+    waxing: "przybywający",
+    waning: "ubywający",
+  },
   chart: {
     condition: "Warunki",
     cloudless: "Bezchmurnie",
@@ -64,6 +69,11 @@ export const pl: Translations = {
     fog: "Mgła",
   },
   editor: {
+    layout: "Układ",
+    layout_modern: "Nowoczesny",
+    layout_classic: "Klasyczny",
+    timeline_hours: "Oś czasu",
+    tiles: "Kafelki",
     show_current: "Pokaż bieżący stan",
     show_details: "Pokaż szczegóły",
     show_deepsky_details: "Pokaż szczegóły deep sky",
