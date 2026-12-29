@@ -14,6 +14,10 @@
   - The colors can be changed with the CSS variables `--aw-level-1` to `--aw-level-5`, `--aw-window`, `--aw-dew` and `--aw-moon`, e.g. with card-mod.
 - **Actual sunrise and sunset**: The sun section of the details now starts with the time the Sun actually sets and rises, e.g. "Sonne: 16:23" and "Sonne: 08:14", followed by the civil, nautical and astronomical twilight as before. The times come from the new attributes `sun_next_sunset` and `sun_next_sunrise` ([pyastroweatherio#6](https://github.com/mawinkler/pyastroweatherio/pull/6), thanks @jan-tdy). Requires the next AstroWeather release; with older versions the two entries are not shown.
 
+### Fixes
+
+- **Wrong wind speed unit**: The card always labelled the wind speed as m/s (or mph), but Home Assistant converts it to the unit of the weather entity, km/h by default in metric systems. A wind of 3.5 km/h was shown as "3.5 m/s". The details, the hourly forecast and its unit column now use the unit the entity names.
+
 ### Improvements
 
 - **Arabic and Dutch translations** (`src/translations/ar.ts`, `nl.ts`): The card and the card editor are now translated into Arabic and Dutch, the two languages the AstroWeather integration gained in [astroweather#90](https://github.com/mawinkler/astroweather/pull/90) and [astroweather#91](https://github.com/mawinkler/astroweather/pull/91). In Arabic, times and numbers use Arabic-Indic digits, as the browser formats them for that language; abbreviations like ASD, DSD, LI and the term "Seeing" stay unchanged.

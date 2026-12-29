@@ -493,12 +493,8 @@ export class AstroWeatherCard extends LitElement {
 
   // Label, value and unit of a value that can be shown as a tile
   private _metric(key: TileKey, a): { label: string; value: string; unit: string } {
-    // Home Assistant converts these to the user's units and names them
-    const windUnit = a.wind_speed_unit ?? this._getUnit("wind_speed");
-    const windSpeed =
-      a.wind_speed_unit || windUnit == "m/s"
-        ? a.wind_speed
-        : Math.round(a.wind_speed * 2.23694);
+    const windSpeed = this._windSpeed(a.wind_speed);
+    const windUnit = this._windUnit();
     switch (key) {
       case "condition":
         return { label: this._t("details.condition"), value: `${a.condition_percentage}`, unit: "%" };
@@ -1118,10 +1114,8 @@ export class AstroWeatherCard extends LitElement {
           <ha-icon icon="mdi:windsock"></ha-icon>
           <b
             >${this._t("details.wind")}: ${stateObj.attributes.wind_bearing}
-            ${this._getUnit("wind_speed") == "m/s"
-              ? stateObj.attributes.wind_speed
-              : Math.round(stateObj.attributes.wind_speed * 2.23694)}
-            ${this._getUnit("wind_speed")}</b
+            ${this._windSpeed(stateObj.attributes.wind_speed)}
+            ${this._windUnit()}</b
           >
         </li>
         <li>
@@ -1362,9 +1356,7 @@ export class AstroWeatherCard extends LitElement {
                         : ""}
                       ${this._config.graph_calm
                         ? html`<div class="value_item">
-                            ${this._getUnit("wind_speed") == "m/s"
-                              ? hourly.wind_speed
-                              : Math.round(hourly.wind_speed * 2.23694)}
+                            ${this._windSpeed(hourly.wind_speed)}
                           </div>`
                         : ""}
                       ${this._config.graph_li
@@ -1393,7 +1385,7 @@ export class AstroWeatherCard extends LitElement {
           ${this._config.graph_cloudless ? html`%<br />` : ""}
           ${this._config.graph_seeing ? html`asec<br />` : ""}
           ${this._config.graph_transparency ? html`mag<br />` : ""}
-          ${this._config.graph_calm ? html`m/s<br />` : ""}
+          ${this._config.graph_calm ? html`${this._windUnit()}<br />` : ""}
           ${this._config.graph_li ? html`°C<br />` : ""}
           ${this._config.graph_precip ? html`mm<br />` : ""}
           ${this._config.graph_fog ? html`mm<br />` : ""}
@@ -2211,6 +2203,18 @@ export class AstroWeatherCard extends LitElement {
     return ["excellent", "good", "fair", "poor", "bad"].includes(key)
       ? this._t(`condition.${key}` as TranslationKey)
       : condition;
+  }
+
+  // Home Assistant converts the wind speed of the weather entity and its
+  // forecast to the unit it names in wind_speed_unit (km/h by default in
+  // metric systems). Older versions without that attribute sent m/s.
+  private _windUnit(): string {
+    return this._weather?.attributes?.wind_speed_unit ?? this._getUnit("wind_speed");
+  }
+
+  private _windSpeed(value) {
+    if (this._weather?.attributes?.wind_speed_unit) return value;
+    return this._getUnit("wind_speed") == "m/s" ? value : Math.round(value * 2.23694);
   }
 
   private _getUnit(measure) {
