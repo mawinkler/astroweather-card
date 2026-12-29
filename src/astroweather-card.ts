@@ -583,6 +583,19 @@ export class AstroWeatherCard extends LitElement {
     const windowEnd = toDate(a.imaging_window_end);
     const dew = toDate(a.dew_risk_from);
 
+    // Average cloudless share of the remaining dark hours of this night
+    const darkClouds = night
+      ? this._hourlyCloudless(
+          night.astroDusk ?? night.nauticalDusk ?? night.civilDusk ?? night.start,
+          night.astroDawn ?? night.nauticalDawn ?? night.civilDawn ?? night.end
+        )
+      : [];
+    const darkCloudless = darkClouds.length
+      ? Math.round(
+          darkClouds.reduce((sum, hour) => sum + hour.cloudless, 0) / darkClouds.length
+        )
+      : undefined;
+
     const legend = html`<div class="m-legend">
       ${night?.sunset || toDate(a.sun_next_sunset)
         ? html`<div><span class="m-muted">${this._t("details.sun")}</span>
@@ -605,6 +618,10 @@ export class AstroWeatherCard extends LitElement {
           (event, index) =>
             html`${index ? " · " : ""}${event.up ? "↑" : "↓"} ${this._time(event.time, lang)}`
         )}</span></div>
+      ${darkCloudless !== undefined
+        ? html`<div><span class="m-muted"><i class="m-key m-key-cloud"></i>${this._t("details.cloudless")} Ø</span>
+            <span>${darkCloudless} %</span></div>`
+        : ""}
       ${a.moon_next_transit
         ? html`<div><span class="m-muted">${this._t("details.moon_transit")}</span>
             <span>${this._time(toDate(a.moon_next_transit), lang)} ·
@@ -686,6 +703,7 @@ export class AstroWeatherCard extends LitElement {
         })}
       </div>
       <div class="m-bar" style="background: linear-gradient(90deg, ${gradient})">
+        ${this._renderCloudVeil(span, pos)}
         ${windowStart && windowEnd
           ? html`<div
               class="m-window"
@@ -708,6 +726,56 @@ export class AstroWeatherCard extends LitElement {
       </div>
       ${legend}
     `;
+  }
+
+  // Hourly cloudless share from the forecast, for the hours from start to end
+  private _hourlyCloudless(start: Date, end: Date) {
+    const HOUR = 3600 * 1000;
+    const hours: Array<{ time: Date; cloudless: number }> = [];
+    for (const hourly of this._forecasts ?? []) {
+      const time = toDate(hourly.datetime);
+      const cloudless = Number(hourly.cloudless_percentage);
+      if (!time || isNaN(cloudless)) continue;
+      if (time.getTime() + HOUR <= start.getTime() || time >= end) continue;
+      hours.push({ time, cloudless: Math.min(100, Math.max(0, cloudless)) });
+    }
+    return hours.sort((x, y) => x.time.getTime() - y.time.getTime());
+  }
+
+  // Grey veil over the night bar, the denser the cloudier the hour. A smooth
+  // gradient through the middle of each hour, plus one transparent box per
+  // hour for its tooltip.
+  private _renderCloudVeil(span: { start: Date; end: Date }, pos: (date: Date) => number) {
+    const HOUR = 3600 * 1000;
+    const hours = this._hourlyCloudless(span.start, span.end);
+    if (!hours.length) return "";
+    const veil = (cloudless: number) =>
+      `color-mix(in srgb, var(--aw-cloud) ${Math.round((100 - cloudless) * 0.85)}%, transparent)`;
+    const first = hours[0];
+    const last = hours[hours.length - 1];
+    const stops = [
+      `transparent ${pos(first.time).toFixed(2)}%`,
+      ...hours.map(
+        (hour) =>
+          `${veil(hour.cloudless)} ${pos(new Date(hour.time.getTime() + HOUR / 2)).toFixed(2)}%`
+      ),
+      `transparent ${pos(new Date(last.time.getTime() + HOUR)).toFixed(2)}%`,
+    ];
+    return html`<div
+        class="m-clouds"
+        style="background: linear-gradient(90deg, ${stops.join(", ")})"
+      ></div>
+      ${hours.map((hour) => {
+        const left = pos(hour.time);
+        const width = pos(new Date(hour.time.getTime() + HOUR)) - left;
+        return width > 0
+          ? html`<div
+              class="m-cloud-hour"
+              style="left: ${left}%; width: ${width}%"
+              title="${this._t("details.cloudless")} ${String(hour.time.getHours()).padStart(2, "0")}:00: ${hour.cloudless} %"
+            ></div>`
+          : "";
+      })}`;
   }
 
   // Hourly condition of tonight and tomorrow night as colored cells, from

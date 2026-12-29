@@ -211,6 +211,7 @@ const style = css`
         --aw-window: #7cc47f;
         --aw-dew: #82aaff;
         --aw-moon: #b9c0cc;
+        --aw-cloud: #a7afb9;
         display: flex;
         flex-direction: column;
         color: var(--primary-text-color);
@@ -342,6 +343,15 @@ const style = css`
         border-radius: 8px;
         overflow: hidden;
     }
+    .m-clouds {
+        position: absolute;
+        inset: 0;
+    }
+    .m-cloud-hour {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+    }
     .m-window {
         position: absolute;
         top: 0;
@@ -402,6 +412,7 @@ const style = css`
     }
     .m-key-window { background: var(--aw-window); }
     .m-key-dew { background: var(--aw-dew); border-radius: 5px; }
+    .m-key-cloud { background: var(--aw-cloud); }
     .m-key-moon { background: var(--aw-moon); height: 4px; vertical-align: middle; }
     .m-strip-day {
         display: flex;
