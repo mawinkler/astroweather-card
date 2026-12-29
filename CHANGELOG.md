@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+- **Actual sunrise and sunset**: The sun section of the details now starts with the time the Sun actually sets and rises, e.g. "Sonne: 16:23" and "Sonne: 08:14", followed by the civil, nautical and astronomical twilight as before. The times come from the new attributes `sun_next_sunset` and `sun_next_sunrise` ([pyastroweatherio#6](https://github.com/mawinkler/pyastroweatherio/pull/6), thanks @jan-tdy). Requires the next AstroWeather release; with older versions the two entries are not shown.
+
 ### Improvements
 
 - **Arabic and Dutch translations** (`src/translations/ar.ts`, `nl.ts`): The card and the card editor are now translated into Arabic and Dutch, the two languages the AstroWeather integration gained in [astroweather#90](https://github.com/mawinkler/astroweather/pull/90) and [astroweather#91](https://github.com/mawinkler/astroweather/pull/91). In Arabic, times and numbers use Arabic-Indic digits, as the browser formats them for that language; abbreviations like ASD, DSD, LI and the term "Seeing" stay unchanged.

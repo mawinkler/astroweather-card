@@ -400,6 +400,28 @@ export class AstroWeatherCard extends LitElement {
   }
 
   private _renderDetails(stateObj, lang) {
+    // Actual sunrise and sunset, available from AstroWeather 0.86.0 on.
+    const hasSunriseSunset =
+      stateObj.attributes.sun_next_sunrise != null &&
+      stateObj.attributes.sun_next_sunset != null;
+    const sun_next_sunrise = hasSunriseSunset
+      ? new Date(stateObj.attributes.sun_next_sunrise).toLocaleTimeString(lang, {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        })
+      : "";
+    const sun_next_sunset = hasSunriseSunset
+      ? new Date(stateObj.attributes.sun_next_sunset).toLocaleTimeString(lang, {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        })
+      : "";
     const sun_next_rising = new Date(
       stateObj.attributes.sun_next_rising
     ).toLocaleTimeString(lang, {
@@ -650,6 +672,16 @@ export class AstroWeatherCard extends LitElement {
         </li>
         </div>
         <div class="details-section">
+        ${hasSunriseSunset
+          ? html`<li>
+                <ha-icon icon="mdi:weather-sunset-down"></ha-icon>
+                ${this._t("details.sun")}: ${sun_next_sunset}
+              </li>
+              <li>
+                <ha-icon icon="mdi:weather-sunset-up"></ha-icon>
+                ${this._t("details.sun")}: ${sun_next_sunrise}
+              </li>`
+          : ""}
         <li>
           <ha-icon icon="mdi:weather-sunset-down"></ha-icon>
           ${this._t("details.civil")}: ${sun_next_setting}

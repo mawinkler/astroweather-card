@@ -27,6 +27,7 @@ export const nl: Translations = {
     precipitation: "Neersl.",
     wind: "Wind",
     lifted_index: "LI",
+    sun: "Zon",
     civil: "Burg.",
     nautical: "Naut.",
     astronomical: "Astro",

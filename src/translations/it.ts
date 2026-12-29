@@ -27,6 +27,7 @@ export const it: Translations = {
     precipitation: "Precip.",
     wind: "Vento",
     lifted_index: "LI",
+    sun: "Sole",
     civil: "Civile",
     nautical: "Naut.",
     astronomical: "Astro",

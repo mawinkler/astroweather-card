@@ -27,6 +27,7 @@ export const sk: Translations = {
     precipitation: "Zrážky",
     wind: "Vietor",
     lifted_index: "LI",
+    sun: "Slnko",
     civil: "Občian.",
     nautical: "Námor.",
     astronomical: "Astro",

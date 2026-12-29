@@ -26,6 +26,7 @@ export const en = {
     precipitation: "Precip",
     wind: "Wind",
     lifted_index: "LI",
+    sun: "Sun",
     civil: "Civil",
     nautical: "Naut",
     astronomical: "Astro",
