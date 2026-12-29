@@ -394,14 +394,6 @@ const style = css`
         color: var(--aw-dew);
         --mdc-icon-size: 16px;
     }
-    .m-now {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        margin-left: -1px;
-        background: #ffffff;
-    }
     .m-ticks {
         position: relative;
         height: 14px;

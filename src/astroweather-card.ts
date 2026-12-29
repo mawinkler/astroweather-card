@@ -14,6 +14,7 @@ import {
   moonUpIntervals,
   nightEvents,
   NightEvents,
+  offset,
   position,
   timelineSpan,
   toDate,
@@ -647,7 +648,7 @@ export class AstroWeatherCard extends LitElement {
     }
 
     const hours = Number(this._config.timeline_hours) >= 48 ? 48 : 24;
-    const span = timelineSpan(night, hours);
+    const span = timelineSpan(hours);
     const pos = (date: Date) => position(span, date);
     const DAY = 24 * 3600 * 1000;
     const later = (date: Date | undefined, days: number) =>
@@ -669,32 +670,23 @@ export class AstroWeatherCard extends LitElement {
       [night.civilDawn, sky.civil],
       [night.sunrise, sky.horizon],
     ];
-    // The second night of the 48 h view repeats the first one a day later,
-    // with daylight in between
-    const nights = hours === 48 ? [0, 1] : [0];
+    // The timeline starts now, so it covers the current or next night and,
+    // over 48 h, the following ones. These repeat the first night a day
+    // later, with daylight from an hour after sunrise to an hour before
+    // sunset. Stops outside the timeline keep the colors at its edges right.
     const evening = night.sunset ?? night.civilDusk;
     const morning = night.sunrise ?? night.civilDawn;
-    const HOUR = 3600 * 1000;
-    const allStops = nights.flatMap((k) => [
-      ...(k > 0 && evening
-        ? ([[later(evening, k - 1 / 24), sky.day]] as Array<[Date | undefined, string]>)
-        : []),
+    const allStops = [0, 1, 2].flatMap((k) => [
+      [later(evening, k - 1 / 24), sky.day] as [Date | undefined, string],
       ...stops.map(([date, color]) => [later(date, k), color] as [Date | undefined, string]),
-      ...(k < nights.length - 1 && morning
-        ? ([[new Date(morning.getTime() + HOUR), sky.day]] as Array<[Date | undefined, string]>)
-        : []),
+      [later(morning, k + 1 / 24), sky.day] as [Date | undefined, string],
     ]);
-    const gradient = [
-      `${sky.day} 0%`,
-      ...allStops
-        .filter(([date]) => date)
-        .map(([date, color]) => `${color} ${pos(date as Date).toFixed(2)}%`),
-      `${sky.day} 100%`,
-    ].join(", ");
+    const gradient = allStops
+      .filter(([date]) => date)
+      .map(([date, color]) => `${color} ${offset(span, date as Date).toFixed(2)}%`)
+      .join(", ");
 
     const moonUp = moonUpIntervals(moonRise, moonSet, span.start, span.end);
-    const now = new Date();
-    const showNow = now >= span.start && now <= span.end;
 
     return html`
       ${header}
@@ -726,10 +718,9 @@ export class AstroWeatherCard extends LitElement {
               <ha-icon icon="mdi:water"></ha-icon>
             </div>`
           : ""}
-        ${showNow ? html`<div class="m-now" style="left: ${pos(now)}%"></div>` : ""}
       </div>
       <div class="m-ticks">
-        ${hourTicks(span, hours === 48 ? 6 : 2).map(
+        ${hourTicks(span, hours === 48 ? 4 : 2).map(
           (tick) => html`<span style="left: ${pos(tick)}%"
             >${String(tick.getHours()).padStart(2, "0")}</span
           >`

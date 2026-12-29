@@ -77,12 +77,17 @@ export interface Span {
   end: Date;
 }
 
-// The timeline: the night alone, or two nights (48 h) with the second one
-// estimated from the first one
-export function timelineSpan(night: NightEvents, hours: number): Span {
-  return hours >= 48
-    ? { start: night.start, end: new Date(night.end.getTime() + DAY) }
-    : { start: night.start, end: night.end };
+// The timeline: from now on for the given number of hours
+export function timelineSpan(hours: number, now: Date = new Date()): Span {
+  const start = new Date(Math.floor(now.getTime() / 60000) * 60000);
+  return { start, end: new Date(start.getTime() + hours * HOUR) };
+}
+
+// Position of a time on the timeline in percent, not clamped, for gradient
+// stops outside the timeline
+export function offset(span: Span, date: Date): number {
+  const length = span.end.getTime() - span.start.getTime();
+  return ((date.getTime() - span.start.getTime()) / length) * 100;
 }
 
 // Position of a time on the timeline in percent, clamped to 0..100
