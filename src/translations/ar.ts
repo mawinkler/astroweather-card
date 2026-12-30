@@ -73,6 +73,7 @@ export const ar: Translations = {
     layout_modern: "حديث",
     layout_classic: "كلاسيكي",
     timeline_hours: "الخط الزمني",
+    chart_hours: "الرسم البياني",
     tiles: "البطاقات",
     show_current: "عرض الحالة الحالية",
     show_details: "عرض التفاصيل",

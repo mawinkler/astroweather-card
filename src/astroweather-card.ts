@@ -319,7 +319,8 @@ export class AstroWeatherCard extends LitElement {
       if (
         oldConfig &&
         ((oldConfig.layout === "classic") !== (this._config.layout === "classic") ||
-          (oldConfig.details !== false) !== (this._config.details !== false))
+          (oldConfig.details !== false) !== (this._config.details !== false) ||
+          oldConfig.chart_hours !== this._config.chart_hours)
       ) {
         this._forecastChart?.destroy();
         this._forecastChart = undefined;
@@ -1482,10 +1483,7 @@ export class AstroWeatherCard extends LitElement {
     }
 
     // Render forecast
-    const forecast = this._forecasts.slice(
-      0,
-      Number(this._config.number_of_forecasts) || 5
-    );
+    const forecast = this._forecasts.slice(0, this._chartLength());
 
     const graphCondition = this._config.graph_condition;
     const graphCloudless = this._config.graph_cloudless;
@@ -2192,11 +2190,12 @@ export class AstroWeatherCard extends LitElement {
     scales.LiftedIndexAxis.display = false;
     scales.DateTimeAxis.ticks.autoSkip = false;
     scales.DateTimeAxis.ticks.font.size = 11;
-    // A time every three hours, the weekday at midnight
+    // A time every three hours (six over 48 hours), the weekday at midnight
+    const every = this._chartHours() === 48 ? 6 : 3;
     scales.DateTimeAxis.ticks.callback = function (value) {
       const date = new Date(this.getLabelForValue(Number(value)));
       const hour = date.getHours();
-      if (hour % 3 !== 0) return "";
+      if (hour % every !== 0) return "";
       if (hour === 0) return date.toLocaleDateString(lang, { weekday: "short" });
       return String(hour).padStart(2, "0");
     };
@@ -2321,16 +2320,26 @@ export class AstroWeatherCard extends LitElement {
     ];
   }
 
+  // Hours shown in the chart: the classic layout takes number_of_forecasts,
+  // the modern one switches between 24 and 48 hours like the timeline
+  private _chartLength(): number {
+    if (this._config.layout === "classic") {
+      return Number(this._config.number_of_forecasts) || 5;
+    }
+    return this._chartHours();
+  }
+
+  private _chartHours(): number {
+    return Number(this._config.chart_hours) >= 48 ? 48 : 24;
+  }
+
   private _updateChart() {
     if (!this._forecasts || !this._config || !this._forecastChart) {
       return;
     }
 
     // Update forecast
-    const forecast = this._forecasts.slice(
-      0,
-      Number(this._config.number_of_forecasts) || 5
-    );
+    const forecast = this._forecasts.slice(0, this._chartLength());
 
     const graphCondition = this._config.graph_condition;
     const graphCloudless = this._config.graph_cloudless;

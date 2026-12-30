@@ -291,7 +291,25 @@ export class AstroWeatherCardEditor
               ><span>Show hourly forecast</span>
             </div> -->
           </div>
-          ${this._graph || this._forecast
+          ${this._graph && this._config.layout !== "classic"
+            ? html`<ha-selector
+                .hass=${this.hass}
+                .selector=${{
+                  select: {
+                    mode: "dropdown",
+                    options: [
+                      { value: "24", label: "24 h" },
+                      { value: "48", label: "48 h" },
+                    ],
+                  },
+                }}
+                .value=${String(Number(this._config.chart_hours) >= 48 ? 48 : 24)}
+                .label=${localize(this.hass, "editor.chart_hours")}
+                @value-changed=${(ev: CustomEvent) =>
+                  this._setValue("chart_hours", Number(ev.detail.value))}
+              ></ha-selector>`
+            : ""}
+          ${(this._graph && this._config.layout === "classic") || this._forecast
             ? html`<ha-selector
                 .hass=${this.hass}
                 .selector=${{ number: { min: 1, max: 72, step: 1, mode: "box" } }}

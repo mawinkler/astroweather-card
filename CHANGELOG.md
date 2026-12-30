@@ -13,7 +13,8 @@
   - **Chart** (modern layout only, the classic one keeps its chart):
     - The three dashed H/M/L cloud lines are left out while the night timeline shows the cloud layers.
     - The background shows the twilight like the night timeline, a strip at the bottom shows when the Moon is up, and a line marks the current time.
-    - Larger labels, a time every three hours and the weekday at midnight. Hovering shows all values of the hour in one tooltip, with a vertical line.
+    - Like the timeline, it shows the next 24 hours, `chart_hours: 48` the next 48 hours. `number_of_forecasts` now applies to the forecast table only (and to the chart of the classic layout).
+    - Larger labels, a time every three hours (every six over 48 hours) and the weekday at midnight. Hovering shows all values of the hour in one tooltip, with a vertical line.
     - At the start only condition, cloudless, seeing and transparency are shown; the others can be switched on in the legend. The axes of hidden series are hidden as well, and the lifted index has no axis of its own any more, its values are in the tooltip.
     - The condition line is colored by its level, from grey (bad) to light green (excellent). `line_color_condition` and `line_color_condition_night` apply to the classic layout.
   - Units of temperature, wind and precipitation are taken from the weather entity, so a wind speed in km/h is shown as km/h.

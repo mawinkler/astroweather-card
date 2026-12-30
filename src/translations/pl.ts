@@ -73,6 +73,7 @@ export const pl: Translations = {
     layout_modern: "Nowoczesny",
     layout_classic: "Klasyczny",
     timeline_hours: "Oś czasu",
+    chart_hours: "Wykres",
     tiles: "Kafelki",
     show_current: "Pokaż bieżący stan",
     show_details: "Pokaż szczegóły",

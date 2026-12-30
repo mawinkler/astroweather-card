@@ -73,6 +73,7 @@ export const fr: Translations = {
     layout_modern: "Moderne",
     layout_classic: "Classique",
     timeline_hours: "Chronologie",
+    chart_hours: "Graphique",
     tiles: "Tuiles",
     show_current: "Afficher l'état actuel",
     show_details: "Afficher les détails",

@@ -73,6 +73,7 @@ export const sk: Translations = {
     layout_modern: "Moderné",
     layout_classic: "Klasické",
     timeline_hours: "Časová os",
+    chart_hours: "Graf",
     tiles: "Dlaždice",
     show_current: "Zobraziť aktuálny stav",
     show_details: "Zobraziť podrobnosti",

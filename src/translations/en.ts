@@ -72,6 +72,7 @@ export const en = {
     layout_modern: "Modern",
     layout_classic: "Classic",
     timeline_hours: "Timeline",
+    chart_hours: "Chart",
     tiles: "Tiles",
     show_current: "Show current",
     show_details: "Show details",

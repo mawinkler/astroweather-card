@@ -73,6 +73,7 @@ export const nl: Translations = {
     layout_modern: "Modern",
     layout_classic: "Klassiek",
     timeline_hours: "Tijdlijn",
+    chart_hours: "Grafiek",
     tiles: "Tegels",
     show_current: "Huidige toestand tonen",
     show_details: "Details tonen",
