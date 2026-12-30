@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- **Arabic and Dutch translations** (`src/translations/ar.ts`, `nl.ts`): The card and the card editor are now translated into Arabic and Dutch, the two languages the AstroWeather integration gained in [astroweather#90](https://github.com/mawinkler/astroweather/pull/90) and [astroweather#91](https://github.com/mawinkler/astroweather/pull/91). In Arabic, times and numbers use Arabic-Indic digits, as the browser formats them for that language; abbreviations like ASD, DSD, LI and the term "Seeing" stay unchanged.
+
 ## [0.85.0](https://github.com/mawinkler/astroweather-card/compare/v0.84.2...v0.85.0) (2026-12-05)
 
 ### New Features
