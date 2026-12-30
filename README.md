@@ -6,6 +6,7 @@
 This is a custom weather card for my custom [Home Assistant](https://www.home-assistant.io/) integration [AstroWeather](https://github.com/mawinkler/astroweather).
 
 <img src="./images/astroweather-card.png" alt="AstroWeather Card" width="400"/>
+<img src="./images/astroweather-card-chart.png" alt="AstroWeather Card chart" width="400"/>
 
 The percentages that are calculated and graphed are to be read like 100% is perfect, 0% is bad. This also means, that a percentage of e.g. 87% for cloud does stand for a sky being nearly cloud free ;-).
 
