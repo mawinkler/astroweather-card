@@ -308,7 +308,15 @@ const style = css`
     .m-tile-value {
         font-size: 20px;
         font-weight: 500;
+        line-height: 1.2;
+    }
+    .m-tile-value .m-unit {
         white-space: nowrap;
+    }
+    .m-tile .m-muted {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .m-unit {
         font-size: 12px;

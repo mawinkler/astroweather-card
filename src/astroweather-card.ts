@@ -521,9 +521,10 @@ export class AstroWeatherCard extends LitElement {
         return { label: this._t("details.transparency"), value: `${a.transparency}`, unit: "mag" };
       case "wind":
         return {
-          label: this._t("details.wind"),
+          // The direction goes next to the label, so the value fits the tile
+          label: a.wind_bearing ? `${this._t("details.wind")} · ${a.wind_bearing}` : this._t("details.wind"),
           value: `${windSpeed}`,
-          unit: `${windUnit} ${a.wind_bearing ?? ""}`.trim(),
+          unit: windUnit,
         };
       case "temperature":
         return { label: this._t("details.temperature"), value: `${a.temperature}`, unit: a.temperature_unit ?? this._getUnit("temperature") };
