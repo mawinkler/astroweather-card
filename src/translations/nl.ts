@@ -49,6 +49,11 @@ export const nl: Translations = {
   deepsky: {
     precipitation: "Neersl.",
   },
+  modern: {
+    night: "Nacht",
+    waxing: "wassend",
+    waning: "afnemend",
+  },
   chart: {
     condition: "Condities",
     cloudless: "Onbewolkt",
@@ -64,6 +69,12 @@ export const nl: Translations = {
     fog: "Mist",
   },
   editor: {
+    layout: "Indeling",
+    layout_modern: "Modern",
+    layout_classic: "Klassiek",
+    timeline_hours: "Tijdlijn",
+    chart_hours: "Grafiek",
+    tiles: "Tegels",
     show_current: "Huidige toestand tonen",
     show_details: "Details tonen",
     show_deepsky_details: "Deep-sky-details tonen",

@@ -49,6 +49,11 @@ export const ar: Translations = {
   deepsky: {
     precipitation: "الهطول",
   },
+  modern: {
+    night: "الليل",
+    waxing: "متزايد",
+    waning: "متناقص",
+  },
   chart: {
     condition: "الظروف",
     cloudless: "صفاء السماء",
@@ -64,6 +69,12 @@ export const ar: Translations = {
     fog: "الضباب",
   },
   editor: {
+    layout: "التخطيط",
+    layout_modern: "حديث",
+    layout_classic: "كلاسيكي",
+    timeline_hours: "الخط الزمني",
+    chart_hours: "الرسم البياني",
+    tiles: "البطاقات",
     show_current: "عرض الحالة الحالية",
     show_details: "عرض التفاصيل",
     show_deepsky_details: "عرض تفاصيل السماء العميقة",

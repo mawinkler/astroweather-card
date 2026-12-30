@@ -1,10 +1,29 @@
 # Changelog
 
-## Unreleased
+## [0.86.0](https://github.com/mawinkler/astroweather-card/compare/v0.85.0...v0.86.0) (2026-12-30)
 
 ### New Features
 
-- **Actual sunrise and sunset**: The sun section of the details now starts with the time the Sun actually sets and rises, e.g. "Sonne: 16:23" and "Sonne: 08:14", followed by the civil, nautical and astronomical twilight as before. The times come from the new attributes `sun_next_sunset` and `sun_next_sunrise` ([pyastroweatherio#6](https://github.com/mawinkler/pyastroweatherio/pull/6), thanks @jan-tdy). Requires the next AstroWeather release; with older versions the two entries are not shown.
+- **Modern layout** (`src/night.ts`, `src/tiles.ts`): The card has a new default layout. The previous one stays available as *Classic* (`layout: classic`).
+  - **Header**: location, date, local time and GFS status, the condition as text and as a ring.
+  - **Tiles** for the most important values, by default cloudless, seeing, transparency and wind. Choose them with `tiles` in the card editor; the values not shown as tiles are listed further down.
+  - **Night timeline**: a bar from now over the next 24 hours whose color follows day, civil, nautical and astronomical twilight and night, with the time the Moon is up, the imaging window and the start of the dew risk. Under the bar, three rows of grey cells show the high, medium and low clouds of each hour, the darker the cloudier. A grey veil over the bar shows the total cloud cover of each hour: the cloudier the hour, the denser the veil (hover over an hour for its value). The legend has the average cloudless share of the remaining dark hours. Below it all times as "↓ set · ↑ rise". `timeline_hours: 48` shows the next 48 hours. Nights after the first one are estimated from it, which is accurate to a few minutes.
+  - **Deep sky forecast** as one colored cell per hour from astronomical dusk to dawn, for tonight and tomorrow night, instead of the block characters.
+  - **Moon** with a drawing of its current phase, waxing or waning, and the next new moon, full moon and dark night.
+  - **Chart** (modern layout only, the classic one keeps its chart):
+    - The three dashed H/M/L cloud lines are left out while the night timeline shows the cloud layers.
+    - The background shows the twilight like the night timeline, a strip at the bottom shows when the Moon is up, and a line marks the current time.
+    - The time axis matches the night timeline: it starts now, shows the next 24 hours (`chart_hours: 48` the next 48 hours) and has the same hour labels, right below those of the timeline. The value axes are drawn inside the chart, the percentage axis with 0, 50 and 100 % only. `number_of_forecasts` now applies to the forecast table only (and to the chart of the classic layout).
+    - Larger labels. Hovering shows all values of the hour in one tooltip, with a vertical line.
+    - At the start only condition, cloudless, seeing and transparency are shown; the others can be switched on in the legend. The axes of hidden series are hidden as well, and the lifted index has no axis of its own any more, its values are in the tooltip.
+    - The condition line is colored by its level, from grey (bad) to light green (excellent). The cloudless line is dashed to keep it apart. `line_color_condition` and `line_color_condition_night` apply to the classic layout.
+  - Units of temperature, wind and precipitation are taken from the weather entity, so a wind speed in km/h is shown as km/h.
+  - The colors can be changed with the CSS variables `--aw-level-1` to `--aw-level-5`, `--aw-window`, `--aw-dew`, `--aw-moon` and `--aw-cloud`, e.g. with card-mod.
+- **Actual sunrise and sunset**: The sun section of the details now starts with the time the Sun actually sets and rises, e.g. "Sonne: 16:23" and "Sonne: 08:14", followed by the civil, nautical and astronomical twilight as before. The times come from the new attributes `sun_next_sunset` and `sun_next_sunrise` ([pyastroweatherio#6](https://github.com/mawinkler/pyastroweatherio/pull/6), thanks @jan-tdy). Requires AstroWeather 0.86.0; with older versions the two entries are not shown and the timeline falls back to civil twilight.
+
+### Fixes
+
+- **Wrong wind speed unit**: The card always labelled the wind speed as m/s (or mph), but Home Assistant converts it to the unit of the weather entity, km/h by default in metric systems. A wind of 3.5 km/h was shown as "3.5 m/s". The details, the hourly forecast and its unit column now use the unit the entity names.
 
 ### Improvements
 

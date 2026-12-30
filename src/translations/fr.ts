@@ -49,6 +49,11 @@ export const fr: Translations = {
   deepsky: {
     precipitation: "Précip.",
   },
+  modern: {
+    night: "Nuit",
+    waxing: "croissante",
+    waning: "décroissante",
+  },
   chart: {
     condition: "Conditions",
     cloudless: "Sans nuages",
@@ -64,6 +69,12 @@ export const fr: Translations = {
     fog: "Brouillard",
   },
   editor: {
+    layout: "Disposition",
+    layout_modern: "Moderne",
+    layout_classic: "Classique",
+    timeline_hours: "Chronologie",
+    chart_hours: "Graphique",
+    tiles: "Tuiles",
     show_current: "Afficher l'état actuel",
     show_details: "Afficher les détails",
     show_deepsky_details: "Afficher les détails ciel profond",
