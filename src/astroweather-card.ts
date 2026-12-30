@@ -1483,7 +1483,7 @@ export class AstroWeatherCard extends LitElement {
     }
 
     // Render forecast
-    const forecast = this._forecasts.slice(0, this._chartLength());
+    const forecast = this._chartForecast();
 
     const graphCondition = this._config.graph_condition;
     const graphCloudless = this._config.graph_cloudless;
@@ -1666,6 +1666,20 @@ export class AstroWeatherCard extends LitElement {
         const labels = (chart.data.labels || []) as string[];
         if (!xAxis || labels.length < 2 || !pluginOptions?.start || !pluginOptions?.end) return;
 
+        const { ctx, chartArea: { top, bottom } } = chart;
+        if (xAxis.type === "linear") {
+          // Time axis of the modern layout
+          const xStart = xAxis.getPixelForValue(Math.max(new Date(pluginOptions.start).getTime(), xAxis.min));
+          const xEnd = xAxis.getPixelForValue(Math.min(new Date(pluginOptions.end).getTime(), xAxis.max));
+          if (xEnd <= xStart) return;
+          ctx.save();
+          ctx.fillStyle = pluginOptions.color;
+          ctx.fillRect(xStart, top, xEnd - xStart, bottom - top);
+          ctx.fillStyle = pluginOptions.stripColor;
+          ctx.fillRect(xStart, top, xEnd - xStart, 3);
+          ctx.restore();
+          return;
+        }
         const first = new Date(labels[0]).getTime();
         const step = new Date(labels[1]).getTime() - first;
         if (!step) return;
@@ -1674,7 +1688,6 @@ export class AstroWeatherCard extends LitElement {
         const endIndex = Math.min(toIndex(pluginOptions.end), labels.length - 1);
         if (endIndex <= startIndex) return;
 
-        const { ctx, chartArea: { top, bottom } } = chart;
         const xStart = xAxis.getPixelForValue(startIndex);
         const xEnd = xAxis.getPixelForValue(endIndex);
         ctx.save();
@@ -2188,17 +2201,49 @@ export class AstroWeatherCard extends LitElement {
     scales.TemperatureAxis.display = "auto";
     scales.PrecipitationAxis.display = "auto";
     scales.LiftedIndexAxis.display = false;
+    // The time axis matches the night timeline: it starts now, spans 24 or
+    // 48 hours and has the same ticks. The value axes are drawn inside the
+    // chart and the chart is indented like the timeline, so the hours of the
+    // chart are right below the hours of the timeline.
+    const hours = this._chartHours();
+    const span = timelineSpan(hours);
+    for (const id of ["DateTimeAxis", "x"]) {
+      Object.assign(scales[id], {
+        type: "linear",
+        offset: false,
+        bounds: "data",
+        min: span.start.getTime(),
+        max: span.end.getTime(),
+      });
+    }
+    scales.DateTimeAxis.afterBuildTicks = (axis) => {
+      const current = { start: new Date(axis.min), end: new Date(axis.max) };
+      axis.ticks = hourTicks(current, hours === 48 ? 4 : 2).map((date) => ({
+        value: date.getTime(),
+      }));
+    };
     scales.DateTimeAxis.ticks.autoSkip = false;
     scales.DateTimeAxis.ticks.font.size = 11;
-    // A time every three hours (six over 48 hours), the weekday at midnight
-    const every = this._chartHours() === 48 ? 6 : 3;
-    scales.DateTimeAxis.ticks.callback = function (value) {
-      const date = new Date(this.getLabelForValue(Number(value)));
-      const hour = date.getHours();
-      if (hour % every !== 0) return "";
-      if (hour === 0) return date.toLocaleDateString(lang, { weekday: "short" });
-      return String(hour).padStart(2, "0");
-    };
+    scales.DateTimeAxis.ticks.callback = (value) =>
+      String(new Date(Number(value)).getHours()).padStart(2, "0");
+    for (const id of ["PercentageAxis", "TemperatureAxis", "LiftedIndexAxis", "PrecipitationAxis"]) {
+      scales[id].ticks.mirror = true;
+      scales[id].grid.drawTicks = false;
+      scales[id].afterFit = (axis) => {
+        axis.width = 0;
+      };
+    }
+    options.layout = { padding: { left: 18, right: 0, bottom: 10 } };
+    options.plugins.tooltip.callbacks.title = (items) =>
+      items.length
+        ? new Date(items[0].parsed.x).toLocaleDateString(lang, {
+            month: "short",
+            day: "numeric",
+            weekday: "short",
+            hour: "numeric",
+            minute: "numeric",
+          })
+        : "";
 
     options.interaction = { mode: "index", intersect: false };
     const legend = options.plugins.legend;
@@ -2218,15 +2263,9 @@ export class AstroWeatherCard extends LitElement {
       id: "awSky",
       beforeDraw(chart: any) {
         const a = card._weather?.attributes;
-        const labels = (chart.data.labels || []) as string[];
-        const xAxis = chart.scales.x;
-        if (!a || !xAxis || labels.length < 2) return;
-        const t0 = new Date(labels[0]).getTime();
-        const step = new Date(labels[1]).getTime() - t0;
-        if (!step) return;
-        const x0 = xAxis.getPixelForValue(0);
-        const slot = xAxis.getPixelForValue(1) - x0;
-        const xOf = (date: Date) => x0 + ((date.getTime() - t0) / step) * slot;
+        const xAxis = chart.scales.DateTimeAxis;
+        if (!a || !xAxis) return;
+        const xOf = (date: Date) => xAxis.getPixelForValue(date.getTime());
         const { ctx, chartArea } = chart;
         const { top, bottom, left, right } = chartArea;
 
@@ -2273,8 +2312,8 @@ export class AstroWeatherCard extends LitElement {
         const moon = moonUpIntervals(
           toDate(a.moon_next_rising),
           toDate(a.moon_next_setting),
-          new Date(t0 - step / 2),
-          new Date(t0 + step * (labels.length - 0.5))
+          new Date(xAxis.min),
+          new Date(xAxis.max)
         );
         ctx.fillStyle = moonColor;
         ctx.globalAlpha = 0.7;
@@ -2320,13 +2359,23 @@ export class AstroWeatherCard extends LitElement {
     ];
   }
 
-  // Hours shown in the chart: the classic layout takes number_of_forecasts,
-  // the modern one switches between 24 and 48 hours like the timeline
-  private _chartLength(): number {
+  // Forecast hours of the chart: the classic layout takes number_of_forecasts,
+  // the modern one the hours from now over 24 or 48 hours like the timeline,
+  // with one hour more on each side so the lines reach the edges
+  private _chartForecast(): any[] {
     if (this._config.layout === "classic") {
-      return Number(this._config.number_of_forecasts) || 5;
+      return this._forecasts.slice(0, Number(this._config.number_of_forecasts) || 5);
     }
-    return this._chartHours();
+    const HOUR = 3600 * 1000;
+    const span = timelineSpan(this._chartHours());
+    return this._forecasts.filter((hourly) => {
+      const time = toDate(hourly.datetime)?.getTime();
+      return (
+        time !== undefined &&
+        time > span.start.getTime() - HOUR &&
+        time < span.end.getTime() + HOUR
+      );
+    });
   }
 
   private _chartHours(): number {
@@ -2339,7 +2388,7 @@ export class AstroWeatherCard extends LitElement {
     }
 
     // Update forecast
-    const forecast = this._forecasts.slice(0, this._chartLength());
+    const forecast = this._chartForecast();
 
     const graphCondition = this._config.graph_condition;
     const graphCloudless = this._config.graph_cloudless;
@@ -2444,7 +2493,18 @@ export class AstroWeatherCard extends LitElement {
     }
 
     if (this._forecastChart) {
-      this._forecastChart.data.labels = dateTime;
+      if (this._config.layout === "classic") {
+        this._forecastChart.data.labels = dateTime;
+      } else {
+        // The modern chart has a time axis from now, like the timeline
+        this._forecastChart.data.labels = dateTime.map((value) => new Date(value).getTime());
+        const span = timelineSpan(this._chartHours());
+        const scales: any = this._forecastChart.options.scales;
+        for (const id of ["DateTimeAxis", "x"]) {
+          scales[id].min = span.start.getTime();
+          scales[id].max = span.end.getTime();
+        }
+      }
       this._forecastChart.data.datasets[DATASET.CONDITION].data = condition;
       this._forecastChart.data.datasets[DATASET.CLOUDLESS].data = clouds;
       this._forecastChart.data.datasets[DATASET.CLOUDS_HIGH].data = clouds_high;
