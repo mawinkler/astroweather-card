@@ -21,7 +21,7 @@ import {
 } from "./night";
 import { configuredTiles, TileKey, TILE_KEYS } from "./tiles";
 
-const CARD_VERSION = "v0.85.0";
+const CARD_VERSION = "v0.86.0";
 
 console.info(
   `%c  ASTROWEATHER-CARD  \n%c Version ${CARD_VERSION}  `,

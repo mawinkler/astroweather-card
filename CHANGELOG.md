@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.86.0](https://github.com/mawinkler/astroweather-card/compare/v0.85.0...v0.86.0) (2026-12-30)
 
 ### New Features
 
@@ -19,7 +19,7 @@
     - The condition line is colored by its level, from grey (bad) to light green (excellent). The cloudless line is dashed to keep it apart. `line_color_condition` and `line_color_condition_night` apply to the classic layout.
   - Units of temperature, wind and precipitation are taken from the weather entity, so a wind speed in km/h is shown as km/h.
   - The colors can be changed with the CSS variables `--aw-level-1` to `--aw-level-5`, `--aw-window`, `--aw-dew`, `--aw-moon` and `--aw-cloud`, e.g. with card-mod.
-- **Actual sunrise and sunset**: The sun section of the details now starts with the time the Sun actually sets and rises, e.g. "Sonne: 16:23" and "Sonne: 08:14", followed by the civil, nautical and astronomical twilight as before. The times come from the new attributes `sun_next_sunset` and `sun_next_sunrise` ([pyastroweatherio#6](https://github.com/mawinkler/pyastroweatherio/pull/6), thanks @jan-tdy). Requires the next AstroWeather release; with older versions the two entries are not shown.
+- **Actual sunrise and sunset**: The sun section of the details now starts with the time the Sun actually sets and rises, e.g. "Sonne: 16:23" and "Sonne: 08:14", followed by the civil, nautical and astronomical twilight as before. The times come from the new attributes `sun_next_sunset` and `sun_next_sunrise` ([pyastroweatherio#6](https://github.com/mawinkler/pyastroweatherio/pull/6), thanks @jan-tdy). Requires AstroWeather 0.86.0; with older versions the two entries are not shown and the timeline falls back to civil twilight.
 
 ### Fixes
 
