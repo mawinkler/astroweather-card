@@ -27,6 +27,7 @@ export const pl: Translations = {
     precipitation: "Opady",
     wind: "Wiatr",
     lifted_index: "LI",
+    sun: "Słońce",
     civil: "Cywilny",
     nautical: "Żegl.",
     astronomical: "Astro",

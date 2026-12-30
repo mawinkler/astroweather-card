@@ -27,6 +27,7 @@ export const ar: Translations = {
     precipitation: "الهطول",
     wind: "الرياح",
     lifted_index: "LI",
+    sun: "الشمس",
     civil: "مدني",
     nautical: "بحري",
     astronomical: "فلكي",
