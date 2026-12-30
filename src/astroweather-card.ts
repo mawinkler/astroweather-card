@@ -2166,6 +2166,8 @@ export class AstroWeatherCard extends LitElement {
     const DAY = 24 * 3600 * 1000;
 
     const datasets = config.data.datasets;
+    // Cloudless dashed, so it stays apart from the green condition line
+    Object.assign(datasets[DATASET.CLOUDLESS], { borderDash: [6, 4] });
     Object.assign(datasets[DATASET.CONDITION], {
       borderDash: [],
       borderWidth: 3,
@@ -2233,6 +2235,14 @@ export class AstroWeatherCard extends LitElement {
         axis.width = 0;
       };
     }
+    // Only 0, 50 and 100 %, small and pale, just above their lines so the
+    // Moon strip and the lines don't run through them
+    Object.assign(scales.PercentageAxis.ticks, {
+      stepSize: 50,
+      labelOffset: -7,
+      color: getComputedStyle(document.body).getPropertyValue("--secondary-text-color") || "#9b9b9b",
+    });
+    scales.PercentageAxis.ticks.font.size = 9;
     options.layout = { padding: { left: 18, right: 0, bottom: 10 } };
     options.plugins.tooltip.callbacks.title = (items) =>
       items.length
